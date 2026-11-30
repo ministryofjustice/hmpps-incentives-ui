@@ -36,7 +36,7 @@
     "npm": "^12"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1175.0",
+    "@aws-sdk/client-s3": "^3.1176.0",
     "@ministryofjustice/frontend": "^11.1.0",
     "@ministryofjustice/hmpps-audit-client": "^2.1.0",
     "@ministryofjustice/hmpps-auth-clients": "^3.1.0",
@@ -62,7 +62,7 @@
     "nunjucks": "^3.2.4",
     "passport": "^0.7.0",
     "passport-oauth2": "^1.8.0",
-    "redis": "^6.3.1",
+    "redis": "^6.4.0",
     "superagent": "^10.4.2",
     "url-value-parser": "^2.2.0"
   },
@@ -113,7 +113,7 @@
   },
   "overrides": {
     "@opentelemetry/core": "^2.12.1",
-    "brace-expansion": "^5.0.13"
+    "brace-expansion": "^5.1.0"
   },
   "allowScripts": {
     "@parcel/watcher@2.6.0": true,

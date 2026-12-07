@@ -1,7 +1,7 @@
 import { setImmediate } from 'node:timers/promises'
 
 type Job = {
-  load: (signal: AbortSignal) => Promise<unknown>
+  load: (abortSignal: AbortSignal) => Promise<unknown>
   use: (loaded: unknown) => unknown
   resolve: (result: unknown) => void
   reject: (error: unknown) => void
@@ -42,7 +42,7 @@ export default class TableLoadQueue {
    */
   useTable<Loaded, Result>(
     key: string,
-    load: (signal: AbortSignal) => Promise<Loaded>,
+    load: (abortSignal: AbortSignal) => Promise<Loaded>,
     use: (loaded: Loaded) => Promise<Result> | Result,
   ): Promise<Result> {
     return new Promise<Result>((resolve, reject) => {

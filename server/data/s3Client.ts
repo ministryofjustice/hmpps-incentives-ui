@@ -40,29 +40,29 @@ export default class S3Client {
   }
 
   /**
-   * Downloads an object. The download is cancelled if `signal` is aborted
+   * Downloads an object. The download is cancelled if `abortSignal` is aborted
    */
-  async getObject(key: string, signal?: AbortSignal): Promise<string> {
+  async getObject(key: string, abortSignal?: AbortSignal): Promise<string> {
     logger.debug(`S3 Client getting object "${key}"`)
     const command = new GetObjectCommand({
       Bucket: this.bucket,
       Key: key,
     })
-    const response = await this.s3.send(command, { abortSignal: signal })
+    const response = await this.s3.send(command, { abortSignal })
     const readableBody = response.Body as Readable
     const chunks: Uint8Array[] = []
     for await (const chunk of readableBody) {
       chunks.push(chunk)
     }
     // no point in building the string if nobody is waiting for it any more
-    signal?.throwIfAborted()
+    abortSignal?.throwIfAborted()
     return Buffer.concat(chunks).toString('utf8')
   }
 
   /**
-   * Lists objects whose key starts with `prefix`. The request is cancelled if `signal` is aborted
+   * Lists objects whose key starts with `prefix`. The request is cancelled if `abortSignal` is aborted
    */
-  async listObjects(prefix?: string, signal?: AbortSignal): Promise<ObjectInfo[]> {
+  async listObjects(prefix?: string, abortSignal?: AbortSignal): Promise<ObjectInfo[]> {
     logger.debug(`S3 Client listing objects within "${prefix ?? '/'}"`)
     let nextToken: string | undefined
     const objects: ObjectInfo[] = []
@@ -73,7 +73,7 @@ export default class S3Client {
         ContinuationToken: nextToken,
       })
       // eslint-disable-next-line no-await-in-loop
-      const response = await this.s3.send(command, { abortSignal: signal })
+      const response = await this.s3.send(command, { abortSignal })
       const contents = response.Contents || []
       const results = contents.map(object => {
         return {

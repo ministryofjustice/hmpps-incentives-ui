@@ -52,10 +52,10 @@ export default class AnalyticsService {
 
   async findLatestTable(
     tableType: TableType,
-    signal?: AbortSignal,
+    abortSignal?: AbortSignal,
   ): Promise<{ key: string; date: Date; modified: Date }> {
     logger.debug(`Finding latest "${tableType}" table`)
-    let objects = await this.client.listObjects(`${tableType}/`, signal)
+    let objects = await this.client.listObjects(`${tableType}/`, abortSignal)
     objects = objects.filter(object => /\/\d\d\d\d-\d\d-\d\d.json$/i.test(object.key))
     if (objects.length === 0) {
       const errorMessage = `Cannot find latest "${tableType}" table`
@@ -70,10 +70,10 @@ export default class AnalyticsService {
     return { key, date, modified }
   }
 
-  async getTable<T extends Table>(key: string, signal?: AbortSignal): Promise<T> {
-    const object = await this.client.getObject(key, signal)
+  async getTable<T extends Table>(key: string, abortSignal?: AbortSignal): Promise<T> {
+    const object = await this.client.getObject(key, abortSignal)
     // no point in parsing the table if nobody is waiting for it any more
-    signal?.throwIfAborted()
+    abortSignal?.throwIfAborted()
     try {
       const table = JSON.parse(object) as T
       logger.info(`Downloaded table: "${key}"`)
@@ -88,14 +88,14 @@ export default class AnalyticsService {
   /**
    * Finds the latest available table (by date) in S3 bucket, returning an object.
    * The source data hold columns separately.
-   * The requests to S3 are cancelled if `signal` is aborted
+   * The requests to S3 are cancelled if `abortSignal` is aborted
    */
   async findTable<T extends Table>(
     tableType: TableType,
-    signal?: AbortSignal,
+    abortSignal?: AbortSignal,
   ): Promise<{ table: T; date: Date; modified: Date }> {
-    const { key, date, modified } = await this.findLatestTable(tableType, signal)
-    const table = await this.getTable<T>(key, signal)
+    const { key, date, modified } = await this.findLatestTable(tableType, abortSignal)
+    const table = await this.getTable<T>(key, abortSignal)
 
     return { table, date, modified }
   }
@@ -133,7 +133,7 @@ export default class AnalyticsService {
     // Charts that need the same source table at the same time share one download of it
     return tableLoadQueue.useTable(
       tableType,
-      signal => this.findTable<T>(tableType, signal),
+      abortSignal => this.findTable<T>(tableType, abortSignal),
       async ({ table, date, modified }) => {
         const stitchedTable = this.stitchTable<T, Row>(table, columnsToStitch)
 

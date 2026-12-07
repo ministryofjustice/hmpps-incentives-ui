@@ -188,7 +188,7 @@ describe('About visualisations page', () => {
       .get(url)
       .expect(200)
       .expect(res => {
-        expect(res.text).toContain('Wales')
+        expect(res.text).toContain('HMPPS Wales')
         expect(res.text).toContain('Berwyn (HMP & YOI)')
         expect(s3.send).toHaveBeenCalledTimes(2) // once to list tables and once to retrieve
       })

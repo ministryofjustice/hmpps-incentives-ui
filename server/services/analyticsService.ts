@@ -33,6 +33,7 @@ import {
   removeSortingPrefix,
   removeMonthsOutsideBounds,
 } from './analyticsServiceUtils'
+import PgdRegionService from './pgdRegionService'
 import type { StitchedTablesCache } from './stitchedTablesCache'
 import TableLoadQueue from './tableLoadQueue'
 
@@ -100,12 +101,17 @@ export default class AnalyticsService {
   }
 
   /**
-   * Stitches together the source table into arrays representing the rows
+   * Stitches together the source table into arrays representing the rows.
+   * Region names are translated to their current name so that tables which still
+   * use a previous name for a region can be filtered and grouped in the same way.
    */
   stitchTable<T extends Table, Row extends [...(number | string)[]]>(table: T, columns: (keyof T)[]): Row[] {
     const [keyColumn] = columns
     return Object.keys(table[keyColumn]).map(rowIndex => {
-      return columns.map(column => table[column][rowIndex]) as Row
+      return columns.map(column => {
+        const value = table[column][rowIndex]
+        return column === 'pgd_region' ? PgdRegionService.getCurrentPgdRegionName(value as string) : value
+      }) as Row
     })
   }
 

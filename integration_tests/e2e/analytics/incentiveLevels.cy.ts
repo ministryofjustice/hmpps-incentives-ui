@@ -161,7 +161,7 @@ context('Pgd Region selection > LTHS > Analytics section > Incentive levels page
   })
 
   it('has correct title', () => {
-    cy.title().should('eq', 'Incentives – Incentive levels – Long-term and high security')
+    cy.title().should('eq', 'Incentives – Incentive levels – Long Term & High Security')
   })
 
   it('users see analytics', () => {

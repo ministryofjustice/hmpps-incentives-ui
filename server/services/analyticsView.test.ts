@@ -35,7 +35,7 @@ describe('AnalyticsView', () => {
 
   describe('pgdRegionName', () => {
     it('for regional, it returns the PGD region name', () => {
-      expect(regional.pgdRegionName).toEqual('Long-term and high security')
+      expect(regional.pgdRegionName).toEqual('Long Term & High Security')
     })
 
     it('for national, returns null', () => {
@@ -59,7 +59,7 @@ describe('AnalyticsView', () => {
     it('for regional, filters by PGD region, group by prison', () => {
       expect(regional.getFiltering()).toEqual({
         filterColumn: 'pgd_region',
-        filterValue: 'Long-term and high security',
+        filterValue: 'Long Term & High Security',
         groupBy: 'prison',
       })
     })
@@ -123,7 +123,7 @@ describe('AnalyticsView', () => {
 
     it('for Regional, it returns the PGD region name', () => {
       const analyticsView = new AnalyticsView('LTHS', 'behaviour-entries', 'MDI')
-      expect(analyticsView.levelForTitle).toEqual('Long-term and high security')
+      expect(analyticsView.levelForTitle).toEqual('Long Term & High Security')
     })
 
     it("for a prison, it returns 'Prison'", () => {
@@ -160,7 +160,7 @@ describe('AnalyticsView', () => {
       for (const viewType of viewTypes) {
         const analyticsView = new AnalyticsView('National', viewType, 'MDI')
         const urlFn = analyticsView.getUrlFunction()
-        expect(urlFn(null, 'Wales')).toEqual(`/analytics/WLS/${viewType}`)
+        expect(urlFn(null, 'HMPPS Wales')).toEqual(`/analytics/WLS/${viewType}`)
       }
     })
 
@@ -168,7 +168,7 @@ describe('AnalyticsView', () => {
       for (const viewType of viewTypes) {
         const analyticsView = new AnalyticsView('LTHS', viewType, 'MDI')
         const urlFn = analyticsView.getUrlFunction()
-        expect(urlFn('Wales', 'BWI')).toBeNull()
+        expect(urlFn('HMPPS Wales', 'BWI')).toBeNull()
       }
     })
 

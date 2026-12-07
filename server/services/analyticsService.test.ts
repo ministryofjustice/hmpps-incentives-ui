@@ -238,6 +238,47 @@ describe('AnalyticsService', () => {
       ])
     })
 
+    it('stitchTable() translates previous region names to the current name', () => {
+      type RegionTable = {
+        pgd_region: Record<string, string>
+        prison_name: Record<string, string>
+        positives: Record<string, number>
+      }
+      type RegionRow = [string, string, number]
+
+      const regionTable: RegionTable = {
+        pgd_region: {
+          '1': 'Wales',
+          '2': 'HMPPS Wales',
+          '3': 'Avon and South Dorset',
+          '4': 'Devon and North Dorset',
+          '5': 'North Midlands',
+        },
+        // a column other than pgd_region is left alone even if a value is a previous region name
+        prison_name: {
+          '1': 'Cardiff (HMP)',
+          '2': 'Usk (HMP)',
+          '3': 'Wales',
+          '4': 'Exeter (HMP)',
+          '5': 'Stafford (HMP)',
+        },
+        positives: { '1': 1, '2': 2, '3': 3, '4': 4, '5': 5 },
+      }
+
+      const stitchedTable = analyticsService.stitchTable<RegionTable, RegionRow>(regionTable, [
+        'pgd_region',
+        'prison_name',
+        'positives',
+      ])
+      expect(stitchedTable).toEqual<RegionRow[]>([
+        ['HMPPS Wales', 'Cardiff (HMP)', 1],
+        ['HMPPS Wales', 'Usk (HMP)', 2],
+        ['South West Group', 'Wales', 3],
+        ['South West Group', 'Exeter (HMP)', 4],
+        ['North Midlands', 'Stafford (HMP)', 5],
+      ])
+    })
+
     it('mapRowsAndSumTotals() maps rows of a stitched table and sums them into a grand total', () => {
       const stitchedTable = analyticsService.stitchTable<Table, StitchedRow>(sampleInputTable, columnsToPluck)
       const output = mapRowsAndSumTotals<StitchedRow, MappedRow>(
@@ -444,38 +485,41 @@ describe('AnalyticsService', () => {
 
       expect(rows).toEqual([
         { href: null, label: 'All', values: [27065, 33204] },
-        { href: '/analytics/ASD/behaviour-entries', label: 'Avon and South Dorset', values: [700, 765] },
         {
           href: '/analytics/BCN/behaviour-entries',
-          label: 'Bedfordshire, Cambridgeshire and Norfolk',
+          label: 'Bedfordshire, Cambridgeshire and Norfolk Group',
           values: [1447, 1423],
         },
-        { href: '/analytics/CNTR/behaviour-entries', label: 'Contracted', values: [3241, 4316] },
-        { href: '/analytics/CL/behaviour-entries', label: 'Cumbria and Lancashire', values: [647, 1111] },
-        { href: '/analytics/DND/behaviour-entries', label: 'Devon and North Dorset', values: [615, 1196] },
-        { href: '/analytics/EM/behaviour-entries', label: 'East Midlands', values: [911, 1299] },
+        { href: '/analytics/CL/behaviour-entries', label: 'Cumbria and Lancashire Group', values: [647, 1111] },
+        { href: '/analytics/EM/behaviour-entries', label: 'East Midlands Group', values: [911, 1299] },
         {
           href: '/analytics/GMMC/behaviour-entries',
-          label: 'Greater Manchester, Merseyside and Cheshire',
+          label: 'Greater Manchester, Merseyside and Cheshire Group',
           values: [1013, 1060],
         },
-        { href: '/analytics/HES/behaviour-entries', label: 'Hertfordshire, Essex and Suffolk', values: [1523, 1496] },
+        {
+          href: '/analytics/HES/behaviour-entries',
+          label: 'Hertfordshire, Essex and Suffolk Group',
+          values: [1523, 1496],
+        },
+        { href: '/analytics/WLS/behaviour-entries', label: 'HMPPS Wales', values: [650, 1043] },
         {
           href: '/analytics/IFNP/behaviour-entries',
-          label: 'Immigration and foreign national prisons',
+          label: 'Immigration Removal and Foreign National Prisons Group',
           values: [575, 321],
         },
-        { href: '/analytics/KSS/behaviour-entries', label: 'Kent, Surrey and Sussex', values: [1402, 1550] },
-        { href: '/analytics/LNDN/behaviour-entries', label: 'London', values: [2483, 2934] },
-        { href: '/analytics/LTHS/behaviour-entries', label: 'Long-term and high security', values: [2621, 3587] },
-        { href: '/analytics/NM/behaviour-entries', label: 'North Midlands', values: [1539, 1386] },
-        { href: '/analytics/SC/behaviour-entries', label: 'South Central', values: [769, 986] },
-        { href: '/analytics/TW/behaviour-entries', label: 'Tees and Wear', values: [462, 971] },
-        { href: '/analytics/WLS/behaviour-entries', label: 'Wales', values: [650, 1043] },
-        { href: '/analytics/WM/behaviour-entries', label: 'West Midlands', values: [1262, 2194] },
-        { href: '/analytics/WMN/behaviour-entries', label: 'Women', values: [1643, 1234] },
-        { href: '/analytics/YRKS/behaviour-entries', label: 'Yorkshire', values: [1774, 2231] },
-        { href: '/analytics/YCS/behaviour-entries', label: 'Youth custody service', values: [1788, 2101] },
+        { href: '/analytics/KSS/behaviour-entries', label: 'Kent, Surrey and Sussex Group', values: [1402, 1550] },
+        { href: '/analytics/LNDN/behaviour-entries', label: 'London Group', values: [2483, 2934] },
+        { href: '/analytics/LTHS/behaviour-entries', label: 'Long Term & High Security', values: [2621, 3587] },
+        { href: null, label: 'North Midlands', values: [1539, 1386] },
+        { href: '/analytics/CNTR/behaviour-entries', label: 'Privately Managed Prisons', values: [3241, 4316] },
+        { href: '/analytics/SC/behaviour-entries', label: 'South Central Group', values: [769, 986] },
+        { href: '/analytics/SW/behaviour-entries', label: 'South West Group', values: [1315, 1961] },
+        { href: '/analytics/TW/behaviour-entries', label: 'Tees and Wear Group', values: [462, 971] },
+        { href: '/analytics/WM/behaviour-entries', label: 'West Midlands Group', values: [1262, 2194] },
+        { href: '/analytics/WMN/behaviour-entries', label: 'Women\u2019s Estate', values: [1643, 1234] },
+        { href: '/analytics/YRKS/behaviour-entries', label: 'Yorkshire Group', values: [1774, 2231] },
+        { href: '/analytics/YCS/behaviour-entries', label: 'Youth Custody Estate', values: [1788, 2101] },
       ])
     })
   })
@@ -536,46 +580,57 @@ describe('AnalyticsService', () => {
 
       expect(rows).toEqual([
         { href: null, label: 'All', values: [13690, 12855, 3708, 57054] },
-        { href: '/analytics/ASD/behaviour-entries', label: 'Avon and South Dorset', values: [347, 265, 96, 1571] },
         {
           href: '/analytics/BCN/behaviour-entries',
-          label: 'Bedfordshire, Cambridgeshire and Norfolk',
+          label: 'Bedfordshire, Cambridgeshire and Norfolk Group',
           values: [662, 478, 237, 2592],
         },
-        { href: '/analytics/CNTR/behaviour-entries', label: 'Contracted', values: [1790, 2163, 364, 11286] },
-        { href: '/analytics/CL/behaviour-entries', label: 'Cumbria and Lancashire', values: [422, 467, 77, 2450] },
-        { href: '/analytics/DND/behaviour-entries', label: 'Devon and North Dorset', values: [319, 386, 111, 1536] },
-        { href: '/analytics/EM/behaviour-entries', label: 'East Midlands', values: [500, 454, 112, 1979] },
+        {
+          href: '/analytics/CL/behaviour-entries',
+          label: 'Cumbria and Lancashire Group',
+          values: [422, 467, 77, 2450],
+        },
+        { href: '/analytics/EM/behaviour-entries', label: 'East Midlands Group', values: [500, 454, 112, 1979] },
         {
           href: '/analytics/GMMC/behaviour-entries',
-          label: 'Greater Manchester, Merseyside and Cheshire',
+          label: 'Greater Manchester, Merseyside and Cheshire Group',
           values: [560, 455, 114, 2358],
         },
         {
           href: '/analytics/HES/behaviour-entries',
-          label: 'Hertfordshire, Essex and Suffolk',
+          label: 'Hertfordshire, Essex and Suffolk Group',
           values: [860, 600, 188, 2336],
         },
+        { href: '/analytics/WLS/behaviour-entries', label: 'HMPPS Wales', values: [449, 528, 63, 4544] },
         {
           href: '/analytics/IFNP/behaviour-entries',
-          label: 'Immigration and foreign national prisons',
+          label: 'Immigration Removal and Foreign National Prisons Group',
           values: [329, 146, 52, 822],
         },
-        { href: '/analytics/KSS/behaviour-entries', label: 'Kent, Surrey and Sussex', values: [696, 616, 196, 2463] },
-        { href: '/analytics/LNDN/behaviour-entries', label: 'London', values: [1231, 1177, 288, 4541] },
+        {
+          href: '/analytics/KSS/behaviour-entries',
+          label: 'Kent, Surrey and Sussex Group',
+          values: [696, 616, 196, 2463],
+        },
+        { href: '/analytics/LNDN/behaviour-entries', label: 'London Group', values: [1231, 1177, 288, 4541] },
         {
           href: '/analytics/LTHS/behaviour-entries',
-          label: 'Long-term and high security',
+          label: 'Long Term & High Security',
           values: [1374, 1389, 409, 5646],
         },
-        { href: '/analytics/NM/behaviour-entries', label: 'North Midlands', values: [859, 504, 188, 2342] },
-        { href: '/analytics/SC/behaviour-entries', label: 'South Central', values: [448, 390, 103, 1902] },
-        { href: '/analytics/TW/behaviour-entries', label: 'Tees and Wear', values: [256, 486, 61, 2208] },
-        { href: '/analytics/WLS/behaviour-entries', label: 'Wales', values: [449, 528, 63, 4544] },
-        { href: '/analytics/WM/behaviour-entries', label: 'West Midlands', values: [699, 938, 193, 3790] },
-        { href: '/analytics/WMN/behaviour-entries', label: 'Women', values: [766, 370, 243, 1405] },
-        { href: '/analytics/YRKS/behaviour-entries', label: 'Yorkshire', values: [1047, 1008, 229, 4284] },
-        { href: '/analytics/YCS/behaviour-entries', label: 'Youth custody service', values: [120, 138, 357, 126] },
+        { href: null, label: 'North Midlands', values: [859, 504, 188, 2342] },
+        {
+          href: '/analytics/CNTR/behaviour-entries',
+          label: 'Privately Managed Prisons',
+          values: [1790, 2163, 364, 11286],
+        },
+        { href: '/analytics/SC/behaviour-entries', label: 'South Central Group', values: [448, 390, 103, 1902] },
+        { href: '/analytics/SW/behaviour-entries', label: 'South West Group', values: [666, 651, 207, 3107] },
+        { href: '/analytics/TW/behaviour-entries', label: 'Tees and Wear Group', values: [256, 486, 61, 2208] },
+        { href: '/analytics/WM/behaviour-entries', label: 'West Midlands Group', values: [699, 938, 193, 3790] },
+        { href: '/analytics/WMN/behaviour-entries', label: 'Women\u2019s Estate', values: [766, 370, 243, 1405] },
+        { href: '/analytics/YRKS/behaviour-entries', label: 'Yorkshire Group', values: [1047, 1008, 229, 4284] },
+        { href: '/analytics/YCS/behaviour-entries', label: 'Youth Custody Estate', values: [120, 138, 357, 126] },
       ])
     })
   })
@@ -656,9 +711,9 @@ describe('AnalyticsService', () => {
 
       expect(rows).toEqual([
         { href: null, label: 'All', values: [78, 1306, 1710] },
-        { href: '/analytics/LTHS/incentive-levels', label: 'Long-term and high security', values: [8, 91, 221] },
-        { href: '/analytics/WLS/incentive-levels', label: 'Wales', values: [42, 694, 1093] },
-        { href: '/analytics/YRKS/incentive-levels', label: 'Yorkshire', values: [28, 521, 396] },
+        { href: '/analytics/WLS/incentive-levels', label: 'HMPPS Wales', values: [42, 694, 1093] },
+        { href: '/analytics/LTHS/incentive-levels', label: 'Long Term & High Security', values: [8, 91, 221] },
+        { href: '/analytics/YRKS/incentive-levels', label: 'Yorkshire Group', values: [28, 521, 396] },
       ])
     })
   })

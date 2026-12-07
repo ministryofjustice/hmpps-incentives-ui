@@ -47,7 +47,7 @@ describe('GET /select-pgd-region', () => {
         expect(res.text).toContain('Select a view')
         expect(res.text).toContain('Select national or a prison group')
         expect(res.text).toContain('<option value="National">National')
-        expect(res.text).toContain('<option value="WM">West Midlands')
+        expect(res.text).toContain('<option value="WM">West Midlands Group</option>')
       })
   })
 })

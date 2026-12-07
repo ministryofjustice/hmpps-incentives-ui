@@ -51,13 +51,37 @@ describe('S3Client', () => {
       expect(s3.send).toHaveBeenCalledWith(expect.anything(), { abortSignal: signal })
     })
 
+    it('stops reading an object when the download is cancelled part way through', async () => {
+      const abortController = new AbortController()
+      let chunksSent = 0
+      const body = new Readable({
+        // sends one chunk, at which point the download is cancelled, and then nothing more
+        read() {
+          if (chunksSent === 0) {
+            chunksSent += 1
+            this.push('some ')
+            abortController.abort(new Error('no longer needed'))
+          }
+        },
+      })
+      const awsResponse: GetObjectOutput = { Body: body }
+      s3.send.mockResolvedValue(awsResponse)
+
+      await expect(s3Client.getObject('any-key', abortController.signal)).rejects.toThrow('no longer needed')
+      expect(body.destroyed).toEqual(true)
+    })
+
     it('does not return an object whose download was cancelled just as it finished', async () => {
       const abortController = new AbortController()
-      async function* body() {
-        yield Buffer.from('some object')
-        abortController.abort(new Error('no longer needed'))
-      }
-      const awsResponse: GetObjectOutput = { Body: Readable.from(body()) }
+      const body = new Readable({
+        read() {
+          this.push('some object')
+          this.push(null)
+        },
+      })
+      // a stream ends once all of it has been read
+      body.on('end', () => abortController.abort(new Error('no longer needed')))
+      const awsResponse: GetObjectOutput = { Body: body }
       s3.send.mockResolvedValue(awsResponse)
 
       await expect(s3Client.getObject('any-key', abortController.signal)).rejects.toThrow('no longer needed')

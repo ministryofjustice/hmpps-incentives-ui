@@ -52,9 +52,12 @@ export default class S3Client {
     const readableBody = response.Body as Readable
     const chunks: Uint8Array[] = []
     for await (const chunk of readableBody) {
+      // stop as soon as nobody is waiting for the object any more, rather than holding on to more of it
+      abortSignal?.throwIfAborted()
       chunks.push(chunk)
     }
-    // no point in building the string if nobody is waiting for it any more
+    // The download can also be cancelled just as its last chunk arrives.
+    // Joining the chunks and making a string of them takes more memory than the chunks themselves, so check again
     abortSignal?.throwIfAborted()
     return Buffer.concat(chunks).toString('utf8')
   }

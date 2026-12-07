@@ -53,12 +53,11 @@ describe('S3Client', () => {
 
     it('stops reading an object when the download is cancelled part way through', async () => {
       const abortController = new AbortController()
-      let chunksSent = 0
       const body = new Readable({
-        // sends one chunk, at which point the download is cancelled, and then nothing more
+        // read() is called each time more is wanted: the download is cancelled as its first chunk is sent,
+        // and nothing more is sent after that
         read() {
-          if (chunksSent === 0) {
-            chunksSent += 1
+          if (!abortController.signal.aborted) {
             this.push('some ')
             abortController.abort(new Error('no longer needed'))
           }

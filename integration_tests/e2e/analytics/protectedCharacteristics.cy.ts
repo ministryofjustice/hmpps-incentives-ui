@@ -349,7 +349,7 @@ context('Pgd Region selection > LTHS > Analytics section > Protected characteris
   })
 
   it('has correct title', () => {
-    cy.title().should('eq', 'Incentives – Protected characteristics (Age) – Long-term and high security')
+    cy.title().should('eq', 'Incentives – Protected characteristics (Age) – Long Term & High Security')
   })
 
   it('users see analytics', () => {

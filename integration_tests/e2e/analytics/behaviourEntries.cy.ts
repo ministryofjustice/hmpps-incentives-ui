@@ -197,7 +197,7 @@ context('Pgd Region selection > LTHS > Analytics section > Behaviour entries pag
   })
 
   it('has correct title', () => {
-    cy.title().should('eq', 'Incentives – Behaviour entries – Long-term and high security')
+    cy.title().should('eq', 'Incentives – Behaviour entries – Long Term & High Security')
   })
 
   it('users see analytics', () => {

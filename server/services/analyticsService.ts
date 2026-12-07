@@ -94,7 +94,9 @@ export default class AnalyticsService {
     return Object.keys(table[keyColumn]).map(rowIndex => {
       return columns.map(column => {
         const value = table[column][rowIndex]
-        return column === 'pgd_region' ? PgdRegionService.getCurrentPgdRegionName(value as string) : value
+        return column === 'pgd_region' && typeof value === 'string'
+          ? PgdRegionService.getCurrentPgdRegionName(value)
+          : value
       }) as Row
     })
   }

@@ -198,6 +198,26 @@ describe('AnalyticsService', () => {
       ])
     })
 
+    it('stitchTable() leaves a row with no region as it is', () => {
+      type RegionTable = {
+        prison: Record<string, string>
+        pgd_region: Record<string, string>
+      }
+      type RegionRow = [string, string]
+
+      const regionTable: RegionTable = {
+        prison: { '1': 'CFI', '2': 'UKI' },
+        // row 2 has no region
+        pgd_region: { '1': 'Wales' },
+      }
+
+      const stitchedTable = analyticsService.stitchTable<RegionTable, RegionRow>(regionTable, ['prison', 'pgd_region'])
+      expect(stitchedTable).toEqual([
+        ['CFI', 'HMPPS Wales'],
+        ['UKI', undefined],
+      ])
+    })
+
     it('mapRowsAndSumTotals() maps rows of a stitched table and sums them into a grand total', () => {
       const stitchedTable = analyticsService.stitchTable<Table, StitchedRow>(sampleInputTable, columnsToPluck)
       const output = mapRowsAndSumTotals<StitchedRow, MappedRow>(

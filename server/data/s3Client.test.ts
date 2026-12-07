@@ -40,6 +40,51 @@ describe('S3Client', () => {
       const response = await s3Client.getObject('any-key')
       expect(response).toEqual('some object')
     })
+
+    it('lets the download be cancelled', async () => {
+      const { signal } = new AbortController()
+      const awsResponse: GetObjectOutput = { Body: Readable.from(Buffer.from('some object')) }
+      s3.send.mockResolvedValue(awsResponse)
+
+      await s3Client.getObject('any-key', signal)
+
+      expect(s3.send).toHaveBeenCalledWith(expect.anything(), { abortSignal: signal })
+    })
+
+    it('stops reading an object when the download is cancelled part way through', async () => {
+      const abortController = new AbortController()
+      const body = new Readable({
+        // read() is called each time more is wanted: the download is cancelled as its first chunk is sent,
+        // and nothing more is sent after that
+        read() {
+          if (!abortController.signal.aborted) {
+            this.push('some ')
+            abortController.abort(new Error('no longer needed'))
+          }
+        },
+      })
+      const awsResponse: GetObjectOutput = { Body: body }
+      s3.send.mockResolvedValue(awsResponse)
+
+      await expect(s3Client.getObject('any-key', abortController.signal)).rejects.toThrow('no longer needed')
+      expect(body.destroyed).toEqual(true)
+    })
+
+    it('does not return an object whose download was cancelled just as it finished', async () => {
+      const abortController = new AbortController()
+      const body = new Readable({
+        read() {
+          this.push('some object')
+          this.push(null)
+        },
+      })
+      // a stream ends once all of it has been read
+      body.on('end', () => abortController.abort(new Error('no longer needed')))
+      const awsResponse: GetObjectOutput = { Body: body }
+      s3.send.mockResolvedValue(awsResponse)
+
+      await expect(s3Client.getObject('any-key', abortController.signal)).rejects.toThrow('no longer needed')
+    })
   })
 
   describe('listObjects()', () => {
@@ -86,6 +131,19 @@ describe('S3Client', () => {
         { key: 'object 3', modified: someDate2 },
         { key: 'object 4', modified: someDate2 },
       ])
+    })
+
+    it('lets the request for every page be cancelled', async () => {
+      const { signal } = new AbortController()
+      s3.send
+        .mockResolvedValueOnce({ Contents: [], IsTruncated: true, NextContinuationToken: 'page-2' })
+        .mockResolvedValueOnce({ Contents: [], IsTruncated: false })
+
+      await s3Client.listObjects('prefix/', signal)
+
+      expect(s3.send).toHaveBeenCalledTimes(2)
+      expect(s3.send).toHaveBeenNthCalledWith(1, expect.anything(), { abortSignal: signal })
+      expect(s3.send).toHaveBeenNthCalledWith(2, expect.anything(), { abortSignal: signal })
     })
   })
 })

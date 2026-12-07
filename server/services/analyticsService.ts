@@ -35,6 +35,13 @@ import {
 } from './analyticsServiceUtils'
 import PgdRegionService from './pgdRegionService'
 import type { StitchedTablesCache } from './stitchedTablesCache'
+import TableLoadQueue from './tableLoadQueue'
+
+/**
+ * Source tables are downloaded one at a time, and each download is shared by all the charts waiting for that table,
+ * whichever request they belong to
+ */
+const tableLoadQueue = new TableLoadQueue()
 
 export default class AnalyticsService {
   constructor(
@@ -43,9 +50,12 @@ export default class AnalyticsService {
     private readonly view: AnalyticsView,
   ) {}
 
-  async findLatestTable(tableType: TableType): Promise<{ key: string; date: Date; modified: Date }> {
+  async findLatestTable(
+    tableType: TableType,
+    abortSignal?: AbortSignal,
+  ): Promise<{ key: string; date: Date; modified: Date }> {
     logger.debug(`Finding latest "${tableType}" table`)
-    let objects = await this.client.listObjects(`${tableType}/`)
+    let objects = await this.client.listObjects(`${tableType}/`, abortSignal)
     objects = objects.filter(object => /\/\d\d\d\d-\d\d-\d\d.json$/i.test(object.key))
     if (objects.length === 0) {
       const errorMessage = `Cannot find latest "${tableType}" table`
@@ -60,8 +70,10 @@ export default class AnalyticsService {
     return { key, date, modified }
   }
 
-  async getTable<T extends Table>(key: string): Promise<T> {
-    const object = await this.client.getObject(key)
+  async getTable<T extends Table>(key: string, abortSignal?: AbortSignal): Promise<T> {
+    const object = await this.client.getObject(key, abortSignal)
+    // no point in parsing the table if nobody is waiting for it any more
+    abortSignal?.throwIfAborted()
     try {
       const table = JSON.parse(object) as T
       logger.info(`Downloaded table: "${key}"`)
@@ -75,11 +87,15 @@ export default class AnalyticsService {
 
   /**
    * Finds the latest available table (by date) in S3 bucket, returning an object.
-   * The source data hold columns separately
+   * The source data hold columns separately.
+   * The requests to S3 are cancelled if `abortSignal` is aborted
    */
-  async findTable<T extends Table>(tableType: TableType): Promise<{ table: T; date: Date; modified: Date }> {
-    const { key, date, modified } = await this.findLatestTable(tableType)
-    const table = await this.getTable<T>(key)
+  async findTable<T extends Table>(
+    tableType: TableType,
+    abortSignal?: AbortSignal,
+  ): Promise<{ table: T; date: Date; modified: Date }> {
+    const { key, date, modified } = await this.findLatestTable(tableType, abortSignal)
+    const table = await this.getTable<T>(key, abortSignal)
 
     return { table, date, modified }
   }
@@ -110,19 +126,25 @@ export default class AnalyticsService {
   ): Promise<{ date: Date; modified: Date; stitchedTable: Row[] }> {
     const cacheKey = this.cache.getCacheKey(tableType, columnsToStitch)
 
-    let value = await this.cache.get<Row>(this, tableType, cacheKey)
-    if (value) {
-      return value
+    const cachedValue = await this.cache.get<Row>(this, tableType, cacheKey)
+    if (cachedValue) {
+      return cachedValue
     }
 
-    // No cached value found or cache is stale: Get/calculate fresh value
-    const { table, date, modified } = await this.findTable<T>(tableType)
-    const stitchedTable = this.stitchTable<T, Row>(table, columnsToStitch)
+    // No cached value found or cache is stale: Get/calculate fresh value.
+    // Charts that need the same source table at the same time share one download of it
+    return tableLoadQueue.useTable(
+      tableType,
+      abortSignal => this.findTable<T>(tableType, abortSignal),
+      async ({ table, date, modified }) => {
+        const stitchedTable = this.stitchTable<T, Row>(table, columnsToStitch)
 
-    value = { date, modified, stitchedTable }
-    await this.cache.set(cacheKey, value)
+        const value = { date, modified, stitchedTable }
+        await this.cache.set(cacheKey, value)
 
-    return value
+        return value
+      },
+    )
   }
 
   async getBehaviourEntriesByLocation(): Promise<Report<BehaviourEntriesByLocation>> {

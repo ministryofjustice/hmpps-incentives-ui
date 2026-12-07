@@ -89,7 +89,7 @@ describe('AnalyticsService', () => {
         date: new Date(2022, 2, 13),
         modified,
       })
-      expect(s3Client.getObject).toHaveBeenCalledWith('behaviour_entries/2022-03-13.json')
+      expect(s3Client.getObject).toHaveBeenCalledWith('behaviour_entries/2022-03-13.json', undefined)
     })
 
     it('returns latest table when there are several available', async () => {
@@ -111,7 +111,7 @@ describe('AnalyticsService', () => {
         date: new Date(2022, 2, 13),
         modified,
       })
-      expect(s3Client.getObject).toHaveBeenCalledWith('behaviour_entries/2022-03-13.json')
+      expect(s3Client.getObject).toHaveBeenCalledWith('behaviour_entries/2022-03-13.json', undefined)
     })
 
     it('throws an error when it cannot find a table', async () => {
@@ -126,6 +126,87 @@ describe('AnalyticsService', () => {
       s3Client.getObject.mockResolvedValue('{"column":')
 
       await expect(analyticsService.findTable(TableType.behaviourEntriesPrison)).rejects.toThrow(AnalyticsError)
+    })
+  })
+
+  describe('getStitchedTable()', () => {
+    const age = ProtectedCharacteristic.Age
+    const ageGroup = Ages[2]
+
+    const downloadedTables = () => s3Client.getObject.mock.calls.map(([key]) => key).sort()
+
+    beforeEach(() => {
+      mockAppS3ClientResponse(s3Client)
+    })
+
+    it('downloads a source table once when several charts on a page need it at the same time', async () => {
+      // the 5 charts on the protected characteristics page use 2 source tables between them
+      const reports = await Promise.all([
+        analyticsService.getIncentiveLevelsByProtectedCharacteristic(age),
+        analyticsService.getIncentiveLevelTrendsByCharacteristic(age, ageGroup),
+        analyticsService.getBehaviourEntriesByProtectedCharacteristic(age),
+        analyticsService.getBehaviourEntryTrendsByProtectedCharacteristic(age, ageGroup),
+        analyticsService.getPrisonersWithEntriesByProtectedCharacteristic(age),
+      ])
+
+      expect(reports).toHaveLength(5)
+      expect(downloadedTables()).toEqual([
+        'incentives_latest_narrow/2022-08-04.json',
+        'incentives_trends/2022-08-04.json',
+      ])
+    })
+
+    it('downloads a source table once when different requests need it at the same time', async () => {
+      const anotherS3Client = new S3Client({ region: 'eu-west-1', bucket: 'incentives' }) as jest.Mocked<S3Client>
+      mockAppS3ClientResponse(anotherS3Client)
+      const regionalAnalyticsService = new AnalyticsService(anotherS3Client, cache, regionalView)
+
+      await Promise.all([
+        analyticsService.getIncentiveLevelsByLocation(),
+        regionalAnalyticsService.getIncentiveLevelsByLocation(),
+        analyticsService.getIncentiveLevelsByProtectedCharacteristic(age),
+        regionalAnalyticsService.getIncentiveLevelsByProtectedCharacteristic(age),
+      ])
+
+      const downloads = [...s3Client.getObject.mock.calls, ...anotherS3Client.getObject.mock.calls].map(([key]) => key)
+      expect(downloads).toEqual(['incentives_latest_narrow/2022-08-04.json'])
+    })
+
+    it('caches every stitched table made from a shared download', async () => {
+      await Promise.all([
+        analyticsService.getIncentiveLevelsByProtectedCharacteristic(age),
+        analyticsService.getBehaviourEntriesByProtectedCharacteristic(age),
+        analyticsService.getPrisonersWithEntriesByProtectedCharacteristic(age),
+      ])
+      expect(downloadedTables()).toEqual(['incentives_latest_narrow/2022-08-04.json'])
+
+      // asking again is answered from the cache
+      await analyticsService.getIncentiveLevelsByProtectedCharacteristic(age)
+      await analyticsService.getBehaviourEntriesByProtectedCharacteristic(age)
+      await analyticsService.getPrisonersWithEntriesByProtectedCharacteristic(age)
+      expect(downloadedTables()).toEqual(['incentives_latest_narrow/2022-08-04.json'])
+    })
+
+    it('lets the S3 client know when to give up on a download', async () => {
+      await analyticsService.getIncentiveLevelsByProtectedCharacteristic(age)
+
+      expect(s3Client.getObject).toHaveBeenCalledWith(
+        'incentives_latest_narrow/2022-08-04.json',
+        expect.any(AbortSignal),
+      )
+      expect(s3Client.listObjects).toHaveBeenCalledWith('incentives_latest_narrow/', expect.any(AbortSignal))
+    })
+
+    it('reports a failed download to every chart that was waiting for it', async () => {
+      s3Client.getObject.mockRejectedValue(new Error('S3 is not available'))
+
+      const results = await Promise.allSettled([
+        analyticsService.getIncentiveLevelsByProtectedCharacteristic(age),
+        analyticsService.getBehaviourEntriesByProtectedCharacteristic(age),
+      ])
+
+      expect(results.map(result => result.status)).toEqual(['rejected', 'rejected'])
+      expect(s3Client.getObject).toHaveBeenCalledTimes(1)
     })
   })
 

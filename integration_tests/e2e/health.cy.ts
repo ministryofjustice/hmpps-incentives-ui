@@ -8,7 +8,7 @@ context('Healthcheck', () => {
       cy.task('stubOffenderSearchApiPing')
       cy.task('stubPrisonApiPing')
       cy.task('stubLocationsInsidePrisonApiPing')
-      cy.task('stubNomisUserRolesApiPing')
+      cy.task('stubManageUsersPing')
       cy.task('stubManageUsersPing')
       cy.task('stubTokenVerificationPing')
     })

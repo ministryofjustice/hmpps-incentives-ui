@@ -11,7 +11,7 @@ context('Analytics section > Behaviour entries page', () => {
     cy.task('resetStubs')
     cy.task('stubSignIn')
     cy.task('stubFallbackHeaderAndFooter')
-    cy.task('stubNomisUserRolesGetCaseloads')
+    cy.task('stubManageUsersGetCaseloads')
     cy.task('stubManageUser')
     cy.task('stubPrisonTopLevelLocations')
 
@@ -88,7 +88,7 @@ context('Pgd Region selection > National > Analytics section > Behaviour entries
     cy.task('resetStubs')
     cy.task('stubSignIn')
     cy.task('stubFallbackHeaderAndFooter')
-    cy.task('stubNomisUserRolesGetCaseloads')
+    cy.task('stubManageUsersGetCaseloads')
     cy.task('stubManageUser')
     cy.task('stubPrisonTopLevelLocations')
 
@@ -181,7 +181,7 @@ context('Pgd Region selection > LTHS > Analytics section > Behaviour entries pag
     cy.task('resetStubs')
     cy.task('stubSignIn')
     cy.task('stubFallbackHeaderAndFooter')
-    cy.task('stubNomisUserRolesGetCaseloads')
+    cy.task('stubManageUsersGetCaseloads')
     cy.task('stubManageUser')
     cy.task('stubPrisonTopLevelLocations')
 

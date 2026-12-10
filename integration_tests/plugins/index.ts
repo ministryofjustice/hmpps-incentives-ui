@@ -5,7 +5,6 @@ import tokenVerification from '../mockApis/tokenVerification'
 import prisonApi from '../mockApis/prisonApi'
 import incentivesApi from '../mockApis/incentivesApi'
 import manageUsersApi from '../mockApis/manageUsersApi'
-import nomisUserRolesApi from '../mockApis/nomisUserRolesApi'
 import offenderSearchApi from '../mockApis/offenderSearchApi'
 import frontendComponents from '../mockApis/frontendComponents'
 import locationsInsidePrisonApi from '../mockApis/locationsInsidePrisonApi'
@@ -16,7 +15,6 @@ export default (on: Cypress.PluginEvents) => {
     getSentAuditEvents,
 
     ...auth,
-    ...manageUsersApi,
     ...tokenVerification,
     ...frontendComponents,
 
@@ -35,9 +33,10 @@ export default (on: Cypress.PluginEvents) => {
     stubPrisonIncentiveLevel: incentivesApi.stubPrisonIncentiveLevel,
     stubPatchPrisonIncentiveLevel: incentivesApi.stubPatchPrisonIncentiveLevel,
 
-    stubNomisUserRolesGetCaseloads: nomisUserRolesApi.stubGetUserCaseloads,
-    stubNomisUserRolesApiPing: nomisUserRolesApi.stubPing,
-    stubNomisUserRolesApiUserCaseloads: nomisUserRolesApi.stubGetUserCaseloads,
+    stubManageUser: manageUsersApi.stubManageUser,
+    stubManageUsersGetCaseloads: manageUsersApi.stubManageUsersGetCaseloads,
+    stubManageUsersPing: manageUsersApi.stubManageUsersPing,
+    stubManageUsersUserCaseloads: manageUsersApi.stubManageUsersGetCaseloads,
 
     stubPrisonApiPing: prisonApi.stubPing,
     stubPrisonApiImages: prisonApi.stubGetImage,

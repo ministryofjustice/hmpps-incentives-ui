@@ -7,7 +7,7 @@ context('Getting a prisoner image', () => {
 
   context('when authenticated', () => {
     beforeEach(() => {
-      cy.task('stubNomisUserRolesGetCaseloads')
+      cy.task('stubManageUsersGetCaseloads')
       cy.task('stubManageUser')
       cy.task('stubPrisonTopLevelLocations')
       cy.task('stubPrisonApiImages')

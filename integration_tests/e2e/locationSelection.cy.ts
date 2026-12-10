@@ -7,9 +7,9 @@ context('Location selection', () => {
     cy.task('resetStubs')
     cy.task('stubSignIn')
     cy.task('stubFallbackHeaderAndFooter')
-    cy.task('stubNomisUserRolesGetCaseloads')
+    cy.task('stubManageUsersGetCaseloads')
     cy.task('stubManageUser')
-    cy.task('stubNomisUserRolesApiUserCaseloads')
+    cy.task('stubManageUsersUserCaseloads')
     cy.task('stubPrisonApiImages')
     cy.task('stubPrisonTopLevelLocations')
 

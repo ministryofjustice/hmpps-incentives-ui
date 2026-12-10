@@ -17,7 +17,6 @@ jest.mock('../data/prisonApi')
 jest.mock('../data/incentivesApi')
 jest.mock('../services/userService')
 jest.mock('../data/offenderSearch')
-jest.mock('../data/nomisUserRolesApi')
 
 let app: Express
 

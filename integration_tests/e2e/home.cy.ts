@@ -7,9 +7,9 @@ context('Home page', () => {
     cy.task('resetStubs')
     cy.task('stubSignIn')
     cy.task('stubFallbackHeaderAndFooter')
-    cy.task('stubNomisUserRolesGetCaseloads')
+    cy.task('stubManageUsersGetCaseloads')
     cy.task('stubManageUser')
-    cy.task('stubNomisUserRolesApiUserCaseloads')
+    cy.task('stubManageUsersUserCaseloads')
     cy.task('stubPrisonTopLevelLocations')
   })
 

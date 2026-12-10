@@ -10,7 +10,7 @@ context('Analytics section > Incentive levels page', () => {
     cy.task('resetStubs')
     cy.task('stubSignIn')
     cy.task('stubFallbackHeaderAndFooter')
-    cy.task('stubNomisUserRolesGetCaseloads')
+    cy.task('stubManageUsersGetCaseloads')
     cy.task('stubManageUser')
     cy.task('stubPrisonTopLevelLocations')
 
@@ -70,7 +70,7 @@ context('Pgd Region selection > National > Analytics section > Incentive levels 
     cy.task('resetStubs')
     cy.task('stubSignIn')
     cy.task('stubFallbackHeaderAndFooter')
-    cy.task('stubNomisUserRolesGetCaseloads')
+    cy.task('stubManageUsersGetCaseloads')
     cy.task('stubManageUser')
     cy.task('stubPrisonTopLevelLocations')
 
@@ -146,7 +146,7 @@ context('Pgd Region selection > LTHS > Analytics section > Incentive levels page
     cy.task('resetStubs')
     cy.task('stubSignIn')
     cy.task('stubFallbackHeaderAndFooter')
-    cy.task('stubNomisUserRolesGetCaseloads')
+    cy.task('stubManageUsersGetCaseloads')
     cy.task('stubManageUser')
     cy.task('stubPrisonTopLevelLocations')
 

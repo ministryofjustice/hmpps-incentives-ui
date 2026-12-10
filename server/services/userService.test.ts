@@ -1,28 +1,24 @@
 import UserService from './userService'
 import ManageUsersApiClient, { type User } from '../data/manageUsersApiClient'
-import { NomisUserRolesApi } from '../data/nomisUserRolesApi'
 
 jest.mock('../data/manageUsersApiClient')
-jest.mock('../data/nomisUserRolesApi')
 
 const token = 'some token'
 
 describe('UserService', () => {
   let manageUsersApiClient: jest.Mocked<ManageUsersApiClient>
-  let nomisUserRolesApi: jest.Mocked<NomisUserRolesApi>
   let userService: UserService
 
   describe('getUser()', () => {
     beforeEach(() => {
       manageUsersApiClient = new ManageUsersApiClient() as jest.Mocked<ManageUsersApiClient>
-      nomisUserRolesApi = NomisUserRolesApi.prototype as jest.Mocked<NomisUserRolesApi>
       userService = new UserService(manageUsersApiClient)
     })
 
     it('Retrieves and formats user name', async () => {
       manageUsersApiClient.getUser.mockResolvedValue({ name: 'john smith' } as User)
 
-      nomisUserRolesApi.getUserCaseloads.mockResolvedValue({
+      manageUsersApiClient.getUserCaseLoads.mockResolvedValue({
         activeCaseload: {
           id: 'MDI',
           name: 'Moorland (HMP & YOI)',
@@ -61,7 +57,7 @@ describe('UserService', () => {
         caseloads: allCaseloads,
       }
 
-      nomisUserRolesApi.getUserCaseloads.mockResolvedValue(userCaseloads)
+      manageUsersApiClient.getUserCaseLoads.mockResolvedValue(userCaseloads)
 
       const result = await userService.getUser(token)
 

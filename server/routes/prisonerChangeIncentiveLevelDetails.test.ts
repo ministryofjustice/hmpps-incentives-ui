@@ -7,10 +7,10 @@ import createUserToken from './testutils/createUserToken'
 import { PrisonApi } from '../data/prisonApi'
 import { emptyIncentiveReviewHistory, IncentivesApi } from '../data/incentivesApi'
 import { convertIncentiveReviewHistoryDates, convertIncentiveReviewItemDates } from '../data/incentivesApiUtils'
-import { NomisUserRolesApi } from '../data/nomisUserRolesApi'
+import ManageUsersApiClient from '../data/manageUsersApiClient'
 import { samplePrisonIncentiveLevels, sampleReviewHistory } from '../testData/incentivesApi'
 import { prisonerDetails, prisonerInLeedsDetails } from '../testData/prisonApi'
-import { userCaseload } from '../testData/nomisIUserRolesApi'
+import { userCaseload } from '../testData/manageUsersApi'
 import { mockRestClientError } from '../testData/restClientError'
 import type { FormData } from './prisonerChangeIncentiveLevelDetails'
 
@@ -18,7 +18,7 @@ jest.mock('@ministryofjustice/hmpps-auth-clients')
 jest.mock('../data/prisonApi')
 jest.mock('../data/incentivesApi')
 jest.mock('../services/userService')
-jest.mock('../data/nomisUserRolesApi')
+jest.mock('../data/manageUsersApiClient')
 
 let app: Express
 
@@ -29,13 +29,13 @@ const tokenWithNecessaryRole = createUserToken([maintainPrisonerIncentiveLevelRo
 
 const prisonApi = PrisonApi.prototype as jest.Mocked<PrisonApi>
 const incentivesApi = IncentivesApi.prototype as jest.Mocked<IncentivesApi>
-const nomisUserRolesApi = NomisUserRolesApi.prototype as jest.Mocked<NomisUserRolesApi>
+const manageUsersApiClient = new ManageUsersApiClient() as jest.Mocked<ManageUsersApiClient>
 
 beforeEach(() => {
   prisonApi.getPrisonerDetails.mockResolvedValue(prisonerDetails)
   incentivesApi.getIncentiveSummaryForPrisoner.mockResolvedValue(sampleReviewHistory)
   incentivesApi.getPrisonIncentiveLevels.mockResolvedValue(samplePrisonIncentiveLevels)
-  nomisUserRolesApi.getUserCaseloads.mockResolvedValue(userCaseload)
+  manageUsersApiClient.getUserCaseLoads.mockResolvedValue(userCaseload)
 
   app = appWithAllRoutes({})
 })

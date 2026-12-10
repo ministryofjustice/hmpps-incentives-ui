@@ -36,7 +36,7 @@
     "npm": "^12"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1183.0",
+    "@aws-sdk/client-s3": "^3.1184.0",
     "@ministryofjustice/frontend": "^11.1.0",
     "@ministryofjustice/hmpps-audit-client": "^2.2.0",
     "@ministryofjustice/hmpps-auth-clients": "^3.1.0",
@@ -112,7 +112,7 @@
     "typescript": "^6.0.3"
   },
   "overrides": {
-    "@opentelemetry/core": "3.1.1",
+    "@opentelemetry/core": "3.1.2",
     "brace-expansion": "^5.1.2"
   },
   "allowScripts": {

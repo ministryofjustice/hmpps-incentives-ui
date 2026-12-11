@@ -2,9 +2,9 @@ context('Auditing page views to HMPPS Audit', () => {
   beforeEach(() => {
     cy.task('resetStubs')
     cy.task('stubFallbackHeaderAndFooter')
-    cy.task('stubNomisUserRolesGetCaseloads')
+    cy.task('stubManageUsersGetCaseloads')
     cy.task('stubManageUser')
-    cy.task('stubNomisUserRolesApiUserCaseloads')
+    cy.task('stubManageUsersUserCaseloads')
     cy.task('stubPrisonTopLevelLocations')
     cy.task('stubPrisonIncentiveLevels')
     cy.task('stubSignIn', { roles: ['ROLE_MAINTAIN_IEP'] })

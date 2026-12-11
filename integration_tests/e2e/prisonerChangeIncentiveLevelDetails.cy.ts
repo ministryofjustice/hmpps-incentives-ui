@@ -30,9 +30,9 @@ context('Prisoner change incentive level details', () => {
   beforeEach(() => {
     cy.task('resetStubs')
     cy.task('stubFallbackHeaderAndFooter')
-    cy.task('stubNomisUserRolesGetCaseloads')
+    cy.task('stubManageUsersGetCaseloads')
     cy.task('stubManageUser')
-    cy.task('stubNomisUserRolesApiUserCaseloads')
+    cy.task('stubManageUsersUserCaseloads')
     cy.task('stubPrisonTopLevelLocations')
     cy.task('stubPrisonIncentiveLevels')
 

@@ -20,6 +20,32 @@ const stubUser = (name: string = 'john smith') =>
     },
   })
 
+const stubGetUserCaseloads = () =>
+  stubFor({
+    request: {
+      method: 'GET',
+      urlPath: '/manage-users-api/users/me/caseloads',
+    },
+    response: {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json;charset=UTF-8',
+      },
+      jsonBody: {
+        activeCaseload: {
+          id: 'MDI',
+          name: 'Moorland (HMP & YOI)',
+        },
+        caseloads: [
+          {
+            id: 'MDI',
+            name: 'Moorland (HMP & YOI)',
+          },
+        ],
+      },
+    },
+  })
+
 const ping = () =>
   stubFor({
     request: {
@@ -33,5 +59,6 @@ const ping = () =>
 
 export default {
   stubManageUser: stubUser,
+  stubManageUsersGetCaseloads: stubGetUserCaseloads,
   stubManageUsersPing: ping,
 }

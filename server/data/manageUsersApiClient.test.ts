@@ -1,6 +1,7 @@
 import nock from 'nock'
 
 import config from '../config'
+import { getSingleCaseload, getMultipleCaseload } from '../testData/manageUsersApi'
 import ManageUsersApiClient from './manageUsersApiClient'
 
 jest.mock('@ministryofjustice/hmpps-auth-clients')
@@ -32,6 +33,34 @@ describe('manageUsersApiClient', () => {
 
       const output = await manageUsersApiClient.getUser(token.access_token)
       expect(output).toEqual(response)
+    })
+  })
+
+  describe('getUserWithSingleCaseload', () => {
+    it('returns data from Manage Users API for a user with a single caseload', async () => {
+      const apiResponse = getSingleCaseload()
+      fakeManageUsersApiClient
+        .get('/users/me/caseloads')
+        .matchHeader('authorization', `Bearer ${token.access_token}`)
+        .reply(200, apiResponse)
+
+      const result = await manageUsersApiClient.getUserCaseLoads(token.access_token)
+
+      expect(result).toEqual(apiResponse)
+    })
+  })
+
+  describe('getUserWithMultipleCaseload', () => {
+    it('returns data from Manage Users API for a user with multiple caseloads', async () => {
+      const apiResponse = getMultipleCaseload()
+      fakeManageUsersApiClient
+        .get('/users/me/caseloads')
+        .matchHeader('authorization', `Bearer ${token.access_token}`)
+        .reply(200, apiResponse)
+
+      const result = await manageUsersApiClient.getUserCaseLoads(token.access_token)
+
+      expect(result).toEqual(apiResponse)
     })
   })
 })

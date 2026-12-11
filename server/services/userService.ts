@@ -1,7 +1,5 @@
 import { convertToTitleCase } from '../utils/utils'
-import { NomisUserRolesApi, type UserCaseload } from '../data/nomisUserRolesApi'
-import type { User } from '../data/manageUsersApiClient'
-import ManageUsersApiClient from '../data/manageUsersApiClient'
+import ManageUsersApiClient, { type User, type UserCaseload } from '../data/manageUsersApiClient'
 
 export interface UserDetails extends User, UserCaseload {
   displayName: string
@@ -12,9 +10,7 @@ export default class UserService {
 
   async getUser(token: string): Promise<UserDetails> {
     return this.manageUsersApiClient.getUser(token).then(user => {
-      const nomisUserRolesApi = new NomisUserRolesApi(token)
-
-      return nomisUserRolesApi.getUserCaseloads().then(uc => {
+      return this.manageUsersApiClient.getUserCaseLoads(token).then(uc => {
         return {
           ...user,
           displayName: convertToTitleCase(user.name),

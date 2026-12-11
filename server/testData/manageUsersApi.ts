@@ -1,4 +1,4 @@
-import type { UserCaseload } from '../data/nomisUserRolesApi'
+import type { UserCaseload } from '../data/manageUsersApiClient'
 
 function getSingleCaseload(): UserCaseload {
   return {

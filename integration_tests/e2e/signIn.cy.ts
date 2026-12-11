@@ -8,7 +8,7 @@ context('Sign in', () => {
     cy.task('stubSignIn')
     cy.task('stubFallbackHeaderAndFooter')
     cy.task('stubManageUser')
-    cy.task('stubNomisUserRolesApiUserCaseloads')
+    cy.task('stubManageUsersUserCaseloads')
     cy.task('stubPrisonTopLevelLocations')
   })
 

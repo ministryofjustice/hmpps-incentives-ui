@@ -14,7 +14,7 @@ context('Prison incentive level management', () => {
     cy.task('resetStubs')
     cy.task('stubSignIn', { roles })
     cy.task('stubFallbackHeaderAndFooter')
-    cy.task('stubNomisUserRolesGetCaseloads')
+    cy.task('stubManageUsersGetCaseloads')
     cy.task('stubManageUser')
     cy.task('stubPrisonTopLevelLocations')
     cy.task('stubIncentiveLevels')

@@ -1,4 +1,4 @@
-import type { Caseload } from '../../data/nomisUserRolesApi'
+import type { Caseload } from '../../data/manageUsersApiClient'
 import type { UserDetails } from '../../services/userService'
 import { sampleAgencies } from '../../testData/prisonApi'
 import createUserToken from './createUserToken'

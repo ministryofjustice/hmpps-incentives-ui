@@ -11,7 +11,9 @@ export default function setUpCurrentUser(userService: UserService): Router {
   router.use(async (req, res, next) => {
     try {
       if (res.locals.user) {
-        const user = await userService.getUser(res.locals.user.token)
+        const { activeCaseLoad, caseLoads } = res.locals.feComponent ?? {}
+
+        const user = await userService.getUser(res.locals.user.token, activeCaseLoad, caseLoads)
         if (user) {
           // userUuid is created by HMPPS Auth and identifies the person across all auth sources
           const { user_id: userId, user_uuid: userUuid }: AuthToken = res.locals.user.token

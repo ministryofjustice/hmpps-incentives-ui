@@ -14,25 +14,40 @@ describe('Frontend components middleware', () => {
     nock.cleanAll()
   })
 
-  it('should load frontend components', async () => {
+  it.each([
+    { scenario: 'a null active caseload from response', activeCaseload: null },
+    {
+      scenario: 'a returned active caseload from response',
+      activeCaseload: {
+        caseLoadId: 'MDI',
+        description: 'Moorland (HMP & YOI)',
+        type: 'INST',
+        caseloadFunction: 'GENERAL',
+        currentlyActive: true,
+      },
+    },
+  ])('should load frontend components for $scenario', async ({ activeCaseload }) => {
     fakeApiClient
       .get('/components')
       .query({ component: ['header', 'footer'] })
       .matchHeader('authorization', `Bearer ${userToken}`)
       .reply(
         200,
-        mockFrontendComponentResponse({
-          header: {
-            html: 'header html',
-            css: ['/header.css'],
-            javascript: ['/header.js'],
+        mockFrontendComponentResponse(
+          {
+            header: {
+              html: 'header html',
+              css: ['/header.css'],
+              javascript: ['/header.js'],
+            },
+            footer: {
+              html: 'footer html',
+              css: ['/footer.css', '/footer-2.css'],
+              javascript: ['/footer.js'],
+            },
           },
-          footer: {
-            html: 'footer html',
-            css: ['/footer.css', '/footer-2.css'],
-            javascript: ['/footer.js'],
-          },
-        }),
+          activeCaseload,
+        ),
       )
 
     const req = {} as Request
@@ -46,10 +61,13 @@ describe('Frontend components middleware', () => {
       footer: 'footer html',
       cssIncludes: ['/header.css', '/footer.css', '/footer-2.css'],
       jsIncludes: ['/header.js', '/footer.js'],
-      activeCaseLoad: {
-        id: 'MDI',
-        name: 'Moorland (HMP & YOI)',
-      },
+      activeCaseLoad:
+        activeCaseload == null
+          ? undefined
+          : {
+              id: 'MDI',
+              name: 'Moorland (HMP & YOI)',
+            },
       caseLoads: [
         {
           id: 'MDI',

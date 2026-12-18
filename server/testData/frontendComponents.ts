@@ -18,13 +18,14 @@ const caseload: CaseLoad = {
 // eslint-disable-next-line import/prefer-default-export
 export function mockFrontendComponentResponse(
   components: Partial<Record<AvailableComponent, Component>> = {},
+  activeCaseload: CaseLoad | null = caseload,
 ): ComponentsResponse {
   return {
     header: emptyComponent,
     footer: emptyComponent,
     ...components,
     meta: {
-      activeCaseLoad: caseload,
+      activeCaseLoad: activeCaseload,
       caseLoads: [caseload],
       services: [],
     },

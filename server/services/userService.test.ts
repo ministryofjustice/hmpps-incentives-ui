@@ -65,6 +65,74 @@ describe('UserService', () => {
       expect(result.caseloads).toEqual(allCaseloads)
     })
 
+    it.each([
+      {
+        scenario: 'only activeCaseload',
+        activeCaseload: {
+          id: 'MDI',
+          name: 'Moorland (HMP & YOI)',
+        },
+      },
+      {
+        scenario: 'only caseloads',
+        allCaseloads: [
+          {
+            id: 'TEST',
+            name: 'Test Prison',
+          },
+        ],
+      },
+      { scenario: 'neither activeCaseload or caseloads' },
+    ])('getUserCaseloads is called when $scenario parsed in', async params => {
+      const authUser = {
+        name: 'john smith',
+      }
+      manageUsersApiClient.getUser.mockResolvedValue(authUser as User)
+
+      const { activeCaseload, allCaseloads } = params
+
+      const userCaseloads = {
+        activeCaseload: activeCaseload || {
+          id: 'MDI',
+          name: 'Moorland (HMP & YOI)',
+        },
+        caseloads: allCaseloads || [
+          {
+            id: 'TEST',
+            name: 'Test Prison',
+          },
+        ],
+      }
+
+      manageUsersApiClient.getUserCaseLoads.mockResolvedValue(userCaseloads)
+
+      await userService.getUser(token, activeCaseload, allCaseloads)
+
+      expect(manageUsersApiClient.getUserCaseLoads).toHaveBeenCalled()
+    })
+
+    it('getUserCaseloads is not called when both activeCaseload and caseloads passed in', async () => {
+      const authUser = {
+        name: 'john smith',
+      }
+      manageUsersApiClient.getUser.mockResolvedValue(authUser as User)
+
+      const activeCaseload = {
+        id: 'MDI',
+        name: 'Moorland (HMP & YOI)',
+      }
+      const allCaseloads = [
+        {
+          id: 'TEST',
+          name: 'Test Prison',
+        },
+      ]
+
+      await userService.getUser(token, activeCaseload, allCaseloads)
+
+      expect(manageUsersApiClient.getUserCaseLoads).not.toHaveBeenCalled()
+    })
+
     it('Propagates error', async () => {
       manageUsersApiClient.getUser.mockRejectedValue(new Error('some error'))
 

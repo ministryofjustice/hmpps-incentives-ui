@@ -111,7 +111,7 @@ describe('UserService', () => {
       expect(manageUsersApiClient.getUserCaseLoads).toHaveBeenCalled()
     })
 
-    it('getUserCaseloads is not called when both activeCaseload and caseloads parsed in', async () => {
+    it('getUserCaseloads is not called when both activeCaseload and caseloads passed in', async () => {
       const authUser = {
         name: 'john smith',
       }

@@ -25,6 +25,18 @@ describe('setUpCurrentUser', () => {
     app.use((_req, res, next) => {
       const token = claims ? jwt.sign({ user_name: 'user1', ...claims }, 'secret') : undefined
       res.locals.user = { token, username: 'user1' }
+      res.locals.feComponents = {
+        activeCaseLoad: {
+          id: 'MDI',
+          name: 'Moorland (HMP & YOI)',
+        },
+        caseLoads: [
+          {
+            id: 'MDI',
+            name: 'Moorland (HMP & YOI)',
+          },
+        ],
+      }
       next()
     })
     app.use(setUpCurrentUser(userService))
@@ -69,5 +81,22 @@ describe('setUpCurrentUser', () => {
 
     expect(currentUser().userId).toEqual('manage-users-id')
     expect(currentUser().userUuid).toBeUndefined()
+  })
+
+  it('it reads the users active caseload and caseloads from the feComponents', async () => {
+    const { app, currentUser } = appWithToken({})
+
+    await request(app).get('/').expect(200)
+
+    expect(currentUser().activeCaseload).toEqual({
+      id: 'MDI',
+      name: 'Moorland (HMP & YOI)',
+    })
+    expect(currentUser().caseloads).toEqual([
+      {
+        id: 'MDI',
+        name: 'Moorland (HMP & YOI)',
+      },
+    ])
   })
 })

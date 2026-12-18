@@ -1,6 +1,7 @@
 import type { PageViewEventDetails } from '@ministryofjustice/hmpps-audit-client'
 
 import type { UserDetails } from '../../services/userService'
+import { Caseload } from '../../data/manageUsersApiClient'
 
 export default {}
 
@@ -29,6 +30,14 @@ export declare global {
     interface Locals {
       auditEvent?: PageViewEventDetails
       user: Express.User
+      feComponents?: {
+        header?: string
+        footer?: string
+        cssIncludes?: string[]
+        jsIncludes?: string[]
+        activeCaseLoad?: Caseload
+        caseLoads?: Caseload[]
+      }
     }
   }
 }

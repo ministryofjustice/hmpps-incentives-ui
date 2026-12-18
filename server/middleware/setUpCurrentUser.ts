@@ -11,7 +11,7 @@ export default function setUpCurrentUser(userService: UserService): Router {
   router.use(async (req, res, next) => {
     try {
       if (res.locals.user) {
-        const { activeCaseLoad, caseLoads } = res.locals.feComponent ?? {}
+        const { activeCaseLoad, caseLoads } = res.locals.feComponents ?? {}
 
         const user = await userService.getUser(res.locals.user.token, activeCaseLoad, caseLoads)
         if (user) {

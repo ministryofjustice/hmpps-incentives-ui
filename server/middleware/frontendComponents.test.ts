@@ -47,19 +47,13 @@ describe('Frontend components middleware', () => {
       cssIncludes: ['/header.css', '/footer.css', '/footer-2.css'],
       jsIncludes: ['/header.js', '/footer.js'],
       activeCaseLoad: {
-        caseLoadId: 'MDI',
-        caseloadFunction: 'GENERAL',
-        currentlyActive: true,
-        description: 'Moorland (HMP & YOI)',
-        type: 'INST',
+        id: 'MDI',
+        name: 'Moorland (HMP & YOI)',
       },
       caseLoads: [
         {
-          caseLoadId: 'MDI',
-          caseloadFunction: 'GENERAL',
-          currentlyActive: true,
-          description: 'Moorland (HMP & YOI)',
-          type: 'INST',
+          id: 'MDI',
+          name: 'Moorland (HMP & YOI)',
         },
       ],
     })

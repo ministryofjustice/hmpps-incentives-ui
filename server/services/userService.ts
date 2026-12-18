@@ -13,23 +13,17 @@ export default class UserService {
     activeCaseload: Caseload | undefined = undefined,
     caseloads: Caseload[] | undefined = undefined,
   ): Promise<UserDetails> {
-    return this.manageUsersApiClient.getUser(token).then(user => {
-      if (!activeCaseload || !caseloads) {
-        return this.manageUsersApiClient.getUserCaseLoads(token).then(uc => {
-          return {
-            ...user,
-            displayName: convertToTitleCase(user.name),
-            caseloads: uc.caseloads,
-            activeCaseload: uc.activeCaseload,
-          }
-        })
-      }
-      return {
-        ...user,
-        displayName: convertToTitleCase(user.name),
-        caseloads,
-        activeCaseload,
-      }
-    })
+    const user = await this.manageUsersApiClient.getUser(token)
+
+    const userCaseload =
+      activeCaseload !== undefined && caseloads !== undefined
+        ? { activeCaseload, caseloads }
+        : await this.manageUsersApiClient.getUserCaseLoads(token)
+
+    return {
+      ...user,
+      displayName: convertToTitleCase(user.name),
+      ...userCaseload,
+    }
   }
 }

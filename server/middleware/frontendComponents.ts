@@ -16,8 +16,14 @@ export default function frontendComponents() {
         footer: footer.html,
         cssIncludes: [...header.css, ...footer.css],
         jsIncludes: [...header.javascript, ...footer.javascript],
-        activeCaseLoad: meta.activeCaseLoad,
-        caseLoads: meta.caseLoads,
+        activeCaseLoad: {
+          id: meta?.activeCaseLoad.caseLoadId,
+          name: meta?.activeCaseLoad.description,
+        },
+        caseLoads: meta?.caseLoads.map(caseLoad => ({
+          id: caseLoad.caseLoadId,
+          name: caseLoad.description,
+        })),
       }
       next()
     } catch (error) {

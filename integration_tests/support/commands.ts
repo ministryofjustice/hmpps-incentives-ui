@@ -9,7 +9,6 @@ Cypress.Commands.add('signIn', (options = { failOnStatusCode: true }) => {
 
 Cypress.Commands.add('navigateToPrisonerIncentiveLevelDetails', () => {
   cy.signIn()
-  cy.task('stubGetPrisonerFullDetailsFalse')
   cy.task('stubGetPrisoner')
 
   cy.task('stubManageUsersGetUserByUsername', { username: 'STAFF_USER', name: 'Staff User' } satisfies User)
@@ -34,9 +33,8 @@ Cypress.Commands.add('navigateToPrisonerIncentiveLevelDetails', () => {
 Cypress.Commands.add('navigateToChangePrisonerIncentiveLevelDetails', () => {
   cy.signIn()
   cy.task('stubGetIncentiveSummaryForPrisoner')
-  cy.task('stubGetPrisonerFullDetailsFalse')
   cy.task('stubPrisonIncentiveLevels')
-  cy.task('stubGetPrisonerDetails')
+  cy.task('stubGetPrisoner')
 
   cy.visit('/incentive-reviews/prisoner/A8083DY/change-incentive-level')
 })

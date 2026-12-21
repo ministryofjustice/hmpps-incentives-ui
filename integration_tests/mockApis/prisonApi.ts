@@ -4,7 +4,7 @@ import * as path from 'node:path'
 import { SuperAgentRequest } from 'superagent'
 
 import { stubFor } from './wiremock'
-import { Agency, Staff } from '../../server/data/prisonApi'
+import { Agency } from '../../server/data/prisonApi'
 
 export default {
   stubPing: (): SuperAgentRequest => {
@@ -120,22 +120,6 @@ export default {
             agencyName: '123',
           },
         },
-      },
-    })
-  },
-
-  stubGetStaffDetails: (staff: Staff): SuperAgentRequest => {
-    return stubFor({
-      request: {
-        method: 'GET',
-        urlPath: `/prisonApi/api/users/${staff.username}`,
-      },
-      response: {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json;charset=UTF-8',
-        },
-        jsonBody: staff,
       },
     })
   },

@@ -1,3 +1,4 @@
+import type { User } from '../../server/data/manageUsersApiClient'
 import { stubFor } from './wiremock'
 
 const stubUser = (name: string = 'john smith') =>
@@ -17,6 +18,21 @@ const stubUser = (name: string = 'john smith') =>
         active: true,
         name,
       },
+    },
+  })
+
+const stubGetUserByUsername = (user: User) =>
+  stubFor({
+    request: {
+      method: 'GET',
+      urlPath: `/manage-users-api/users/${user.username}`,
+    },
+    response: {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json;charset=UTF-8',
+      },
+      jsonBody: user,
     },
   })
 
@@ -59,6 +75,7 @@ const ping = () =>
 
 export default {
   stubManageUser: stubUser,
+  stubManageUsersGetUserByUsername: stubGetUserByUsername,
   stubManageUsersGetCaseloads: stubGetUserCaseloads,
   stubManageUsersPing: ping,
 }

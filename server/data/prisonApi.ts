@@ -9,15 +9,6 @@ export interface Agency {
   active: boolean
 }
 
-export interface Staff {
-  firstName: string
-  lastName: string
-  staffId: number
-  username: string
-  activeCaseLoadId: string
-  active: boolean
-}
-
 export interface AssignedLivingUnit {
   agencyId: string
   locationId: number
@@ -63,15 +54,6 @@ export class PrisonApi extends RestClient {
       {
         path: `/api/agencies/${encodeURIComponent(agencyId)}`,
         query: { activeOnly: activeOnly.toString() },
-      },
-      asSystem(),
-    )
-  }
-
-  getStaffDetails(staffId: string): Promise<Staff> {
-    return this.get<Staff>(
-      {
-        path: `/api/users/${encodeURIComponent(staffId)}`,
       },
       asSystem(),
     )

@@ -1,4 +1,5 @@
-import type { Agency, Staff } from '../../server/data/prisonApi'
+import type { User } from '../../server/data/manageUsersApiClient'
+import type { Agency } from '../../server/data/prisonApi'
 import GoogleAnalyticsTracker, { type GtagCall } from './googleAnalyticsTracker'
 
 Cypress.Commands.add('signIn', (options = { failOnStatusCode: true }) => {
@@ -11,30 +12,8 @@ Cypress.Commands.add('navigateToPrisonerIncentiveLevelDetails', () => {
   cy.task('stubGetPrisonerFullDetailsFalse')
   cy.task('stubGetPrisoner')
 
-  cy.task('stubGetStaffDetails', {
-    staffId: 1001,
-    username: 'INCENTIVES_API',
-    firstName: '',
-    lastName: '',
-    active: true,
-    activeCaseLoadId: undefined,
-  } satisfies Staff)
-  cy.task('stubGetStaffDetails', {
-    staffId: 1002,
-    username: 'STAFF_USER',
-    firstName: 'Staff',
-    lastName: 'User',
-    active: true,
-    activeCaseLoadId: 'MDI',
-  } satisfies Staff)
-  cy.task('stubGetStaffDetails', {
-    staffId: 1003,
-    username: 'ANOTHER_USER',
-    firstName: 'Another',
-    lastName: 'User',
-    active: true,
-    activeCaseLoadId: 'LEI',
-  } satisfies Staff)
+  cy.task('stubManageUsersGetUserByUsername', { username: 'STAFF_USER', name: 'Staff User' } satisfies User)
+  cy.task('stubManageUsersGetUserByUsername', { username: 'ANOTHER_USER', name: 'Another User' } satisfies User)
 
   cy.task('stubGetAgency', {
     agencyId: 'LEI',

@@ -3,16 +3,19 @@ import request from 'supertest'
 
 import { maintainPrisonerIncentiveLevelRole } from '../data/constants'
 import { appWithAllRoutes, MockUserService } from './testutils/appSetup'
+import ManageUsersApiClient from '../data/manageUsersApiClient'
 import { PrisonApi } from '../data/prisonApi'
 import { emptyIncentiveReviewHistory, IncentivesApi } from '../data/incentivesApi'
 import { OffenderSearchClient } from '../data/offenderSearch'
-import { getAgencyMockImplementation, staffDetails, agencyDetails } from '../testData/prisonApi'
+import { clearStaffNameCache } from '../data/staffNames'
+import { getAgencyMockImplementation, agencyDetails } from '../testData/prisonApi'
 import { sampleReviewHistory, emptyIncentiveSummaryForBooking } from '../testData/incentivesApi'
 import { sampleOffenderDetails } from '../testData/offenderSearch'
 import { mockRestClientError } from '../testData/restClientError'
 import { makeMockUser } from './testutils/mockUsers'
 
 jest.mock('@ministryofjustice/hmpps-auth-clients')
+jest.mock('../data/manageUsersApiClient')
 jest.mock('../data/prisonApi')
 jest.mock('../data/incentivesApi')
 jest.mock('../services/userService')
@@ -22,13 +25,17 @@ let app: Express
 
 const prisonerNumber = 'A8083DY'
 
+const manageUsersApiClient = ManageUsersApiClient.prototype as jest.Mocked<ManageUsersApiClient>
 const prisonApi = PrisonApi.prototype as jest.Mocked<PrisonApi>
 const offenderSearch = OffenderSearchClient.prototype as jest.Mocked<OffenderSearchClient>
 const incentivesApi = IncentivesApi.prototype as jest.Mocked<IncentivesApi>
 
 beforeEach(() => {
   offenderSearch.getPrisoner.mockResolvedValue(sampleOffenderDetails)
-  prisonApi.getStaffDetails.mockResolvedValue(staffDetails)
+  clearStaffNameCache()
+  manageUsersApiClient.getUserByUsername.mockImplementation(async (_token, username) =>
+    username === 'NOMIS_USER' ? { username, name: 'MARY SCOTT' } : null,
+  )
   prisonApi.getAgency.mockImplementation(getAgencyMockImplementation)
   incentivesApi.getIncentiveSummaryForPrisoner.mockResolvedValue(sampleReviewHistory)
 
@@ -52,7 +59,7 @@ describe('GET /incentive-reviews/prisoner/', () => {
       .expect(() => {
         expect(offenderSearch.getPrisoner).toHaveBeenCalledWith(prisonerNumber)
         expect(prisonApi.getAgency).toHaveBeenCalledWith(agencyDetails.agencyId, false)
-        expect(prisonApi.getStaffDetails).toHaveBeenCalledWith('SYSTEM_USER')
+        expect(manageUsersApiClient.getUserByUsername).toHaveBeenCalledWith(undefined, 'SYSTEM_USER')
         expect(incentivesApi.getIncentiveSummaryForPrisoner).toHaveBeenCalledWith(prisonerNumber)
       })
   })
@@ -276,6 +283,28 @@ describe('GET /incentive-reviews/prisoner/', () => {
       .expect(404)
       .expect(res => {
         expect(res.text).not.toContain('John, Smith')
+      })
+  })
+
+  it('should show the names of staff, or that the name was not entered if they are not found', () => {
+    return request(app)
+      .get(`/incentive-reviews/prisoner/${prisonerNumber}`)
+      .expect(200)
+      .expect(res => {
+        expect(res.text).toContain('Mary Scott')
+        expect(res.text).toContain('Not entered')
+      })
+  })
+
+  it('should still show the history if staff names cannot be looked up', () => {
+    manageUsersApiClient.getUserByUsername.mockRejectedValue(mockRestClientError(500))
+    return request(app)
+      .get(`/incentive-reviews/prisoner/${prisonerNumber}`)
+      .expect(200)
+      .expect(res => {
+        expect(res.text).toContain('STANDARD_NOMIS_USER_COMMENT')
+        expect(res.text).not.toContain('Mary Scott')
+        expect(res.text).toContain('Not entered')
       })
   })
 

@@ -9,11 +9,12 @@ import {
   maintainPrisonerIncentiveLevelRole,
   outsidePrisonId,
   transferPrisonId,
-  SYSTEM_USERS,
 } from '../data/constants'
 import { createRedisClient } from '../data/redisClient'
-import { PrisonApi, type Staff } from '../data/prisonApi'
+import ManageUsersApiClient from '../data/manageUsersApiClient'
+import { PrisonApi } from '../data/prisonApi'
 import { OffenderSearchClient } from '../data/offenderSearch'
+import { getStaffNames } from '../data/staffNames'
 import { IncentivesApi, type IncentiveReviewHistoryItem } from '../data/incentivesApi'
 import type { ErrorSummaryItem, GovukSelectItem } from './forms/forms'
 import config from '../config'
@@ -68,6 +69,7 @@ function resolvedToConcreteValue<T>(
   return promise.status === 'fulfilled' && promise.value !== undefined && promise.value !== null
 }
 
+const manageUsersApiClient = new ManageUsersApiClient()
 const hmppsAuthClient = new AuthenticationClient(
   config.apis.hmppsAuth,
   logger,
@@ -111,33 +113,15 @@ export default function routes(router: Router): Router {
     const todayAsShortDate = format.formDate(new Date())
 
     // Offenders are likely to have multiple IEPs at the same agency.
-    // By getting a unique list of users and agencies, we reduce the duplicate
+    // By getting a unique list of agencies, we reduce the duplicate
     // calls to the database.
-    const uniqueUserIds = Array.from(new Set(incentiveLevelDetails.iepDetails.map(details => details.userId)))
     const uniqueAgencyIds = Array.from(new Set(incentiveLevelDetails.iepDetails.map(details => details.agencyId)))
 
-    // Only get users that map to a user in the prison staff table
-    const users = (
-      await Promise.allSettled(
-        uniqueUserIds
-          .filter(userId => Boolean(userId))
-          .map((userId): Promise<Staff> => {
-            if (SYSTEM_USERS.includes(userId)) {
-              return Promise.resolve({
-                firstName: 'System',
-                lastName: '',
-                username: userId,
-                staffId: undefined,
-                activeCaseLoadId: undefined,
-                active: undefined,
-              })
-            }
-            return prisonApi.getStaffDetails(userId)
-          }),
-      )
+    const staffNames = await getStaffNames(
+      manageUsersApiClient,
+      systemToken,
+      incentiveLevelDetails.iepDetails.map(details => details.userId),
     )
-      .filter(resolvedToConcreteValue)
-      .map(promise => promise.value)
 
     const establishments = (
       await Promise.allSettled(
@@ -161,12 +145,10 @@ export default function routes(router: Router): Router {
         active: false,
       }
 
-      const user = details.userId && users.find(u => u.username === details.userId)
-
       return {
         ...details,
         iepEstablishment: description,
-        iepStaffMember: user && formatName(user.firstName, user.lastName),
+        iepStaffMember: staffNames.get(details.userId),
       }
     })
 

@@ -1,4 +1,4 @@
-import { RestClient, asUser } from '@ministryofjustice/hmpps-rest-client'
+import { RestClient, asUser, type SanitisedError } from '@ministryofjustice/hmpps-rest-client'
 
 import logger from '../../logger'
 import config from '../config'
@@ -31,6 +31,21 @@ export default class ManageUsersApiClient extends RestClient {
 
   getUser(token: string): Promise<User> {
     return this.get<User>({ path: '/users/me' }, asUser(token))
+  }
+
+  /**
+   * Look up any user by username, e.g. the member of staff who recorded an incentive level.
+   * Returns null if the user is not found.
+   */
+  getUserByUsername(systemToken: string, username: string): Promise<User | null> {
+    return this.get<User>({ path: `/users/${encodeURIComponent(username)}` }, asUser(systemToken)).catch(
+      (error: SanitisedError): null => {
+        if (error?.responseStatus === 404) {
+          return null
+        }
+        throw error
+      },
+    )
   }
 
   getUserCaseLoads(token: string): Promise<UserCaseload> {

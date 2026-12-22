@@ -82,6 +82,7 @@ graph TD
         Auth[HMPPS Auth]
         IncentivesAPI[Incentives API]
         PrisonAPI[Prison API]
+        PrisonRegister[Prison Register API]
         OffenderSearch[Offender Search API]
         ManageUsers[Manage Users API]
         LocationsAPI[Locations Inside Prison API]
@@ -98,6 +99,7 @@ graph TD
 
     DataLayer --> IncentivesAPI
     DataLayer --> PrisonAPI
+    DataLayer --> PrisonRegister
     DataLayer --> OffenderSearch
     DataLayer --> ManageUsers
     DataLayer --> LocationsAPI

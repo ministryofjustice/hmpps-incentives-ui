@@ -1,5 +1,4 @@
 import type { User } from '../../server/data/manageUsersApiClient'
-import type { Agency } from '../../server/data/prisonApi'
 import GoogleAnalyticsTracker, { type GtagCall } from './googleAnalyticsTracker'
 
 Cypress.Commands.add('signIn', (options = { failOnStatusCode: true }) => {
@@ -14,18 +13,7 @@ Cypress.Commands.add('navigateToPrisonerIncentiveLevelDetails', () => {
   cy.task('stubManageUsersGetUserByUsername', { username: 'STAFF_USER', name: 'Staff User' } satisfies User)
   cy.task('stubManageUsersGetUserByUsername', { username: 'ANOTHER_USER', name: 'Another User' } satisfies User)
 
-  cy.task('stubGetAgency', {
-    agencyId: 'LEI',
-    description: 'Leeds (HMP)',
-    agencyType: 'INST',
-    active: true,
-  } satisfies Agency)
-  cy.task('stubGetAgency', {
-    agencyId: 'MDI',
-    description: 'Moorland (HMP & YOI)',
-    agencyType: 'INST',
-    active: true,
-  } satisfies Agency)
+  cy.task('stubPrisonNames')
 
   cy.visit('/incentive-reviews/prisoner/A8083DY')
 })

@@ -15,7 +15,8 @@ The UI application needs a suite of services to work:
 * redis – to store user session data
 * AWS S3 (or minio) – to load analytics data
 * hmpps-auth – to authenticate users
-* prison-api – to retrieve offender information
+* prison-api – to retrieve prisoner photos
+* prison-register – to retrieve prison names
 * incentives-api – to retrieve incentive level information
 
 ### Requirements

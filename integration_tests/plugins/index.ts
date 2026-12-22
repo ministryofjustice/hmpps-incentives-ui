@@ -7,6 +7,7 @@ import incentivesApi from '../mockApis/incentivesApi'
 import manageUsersApi from '../mockApis/manageUsersApi'
 import offenderSearchApi from '../mockApis/offenderSearchApi'
 import frontendComponents from '../mockApis/frontendComponents'
+import prisonRegisterApi from '../mockApis/prisonRegisterApi'
 import locationsInsidePrisonApi from '../mockApis/locationsInsidePrisonApi'
 
 export default (on: Cypress.PluginEvents) => {
@@ -41,10 +42,12 @@ export default (on: Cypress.PluginEvents) => {
 
     stubPrisonApiPing: prisonApi.stubPing,
     stubPrisonApiImages: prisonApi.stubGetImage,
-    stubGetAgency: prisonApi.stubGetAgency,
 
     stubGetPrisoner: offenderSearchApi.stubGetPrisoner,
     stubOffenderSearchApiPing: offenderSearchApi.stubPing,
+
+    stubPrisonNames: prisonRegisterApi.stubPrisonNames,
+    stubPrisonRegisterApiPing: prisonRegisterApi.stubPing,
 
     stubPrisonTopLevelLocations: locationsInsidePrisonApi.stubPrisonTopLevelLocations,
     stubLocationsInsidePrisonApiPing: locationsInsidePrisonApi.stubPing,

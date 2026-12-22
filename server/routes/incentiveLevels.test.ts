@@ -5,17 +5,17 @@ import request from 'supertest'
 import { appWithAllRoutes } from './testutils/appSetup'
 import createUserToken from './testutils/createUserToken'
 import { sampleIncentiveLevels } from '../testData/incentivesApi'
-import { getAgencyMockImplementation } from '../testData/prisonApi'
+import { samplePrisonNames } from '../testData/prisonRegisterApi'
 import { mockRestClientError } from '../testData/restClientError'
 import { IncentivesApi, type ErrorResponse, type IncentiveLevel } from '../data/incentivesApi'
-import { PrisonApi } from '../data/prisonApi'
+import { PrisonRegisterApi } from '../data/prisonRegisterApi'
 import type { IncentiveLevelCreateData } from './forms/incentiveLevelCreateForm'
 import type { IncentiveLevelEditData } from './forms/incentiveLevelEditForm'
 import type { IncentiveLevelReorderData } from './forms/incentiveLevelReorderForm'
 import type { IncentiveLevelStatusData } from './forms/incentiveLevelStatusForm'
 
 jest.mock('@ministryofjustice/hmpps-auth-clients')
-jest.mock('../data/prisonApi')
+jest.mock('../data/prisonRegisterApi')
 jest.mock('../data/incentivesApi', () => {
   type module = typeof import('../data/incentivesApi')
   const realModule = jest.requireActual<module>('../data/incentivesApi')
@@ -23,11 +23,9 @@ jest.mock('../data/incentivesApi', () => {
   return { __esModule: true, ...realModule, IncentivesApi: mockedModule.IncentivesApi }
 })
 
-let prisonApi: jest.Mocked<PrisonApi>
-
 beforeAll(() => {
-  prisonApi = PrisonApi.prototype as jest.Mocked<PrisonApi>
-  prisonApi.getAgency.mockImplementation(getAgencyMockImplementation)
+  const prisonRegisterApi = PrisonRegisterApi.prototype as jest.Mocked<PrisonRegisterApi>
+  prisonRegisterApi.getPrisonNames.mockResolvedValue(samplePrisonNames)
 })
 
 let app: Express

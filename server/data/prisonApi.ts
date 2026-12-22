@@ -9,22 +9,6 @@ export interface Agency {
   active: boolean
 }
 
-export interface AssignedLivingUnit {
-  agencyId: string
-  locationId: number
-  description: string
-  agencyName: string
-}
-
-export interface Offender {
-  offenderNo: string
-  bookingId: number
-  firstName: string
-  lastName: string
-  agencyId: string
-  assignedLivingUnit: AssignedLivingUnit
-}
-
 export class PrisonApi extends RestClient {
   constructor(token: string) {
     super('HMPPS Prison API', config.apis.hmppsPrisonApi, logger, {
@@ -54,17 +38,6 @@ export class PrisonApi extends RestClient {
       {
         path: `/api/agencies/${encodeURIComponent(agencyId)}`,
         query: { activeOnly: activeOnly.toString() },
-      },
-      asSystem(),
-    )
-  }
-
-  getPrisonerDetails(prisonerNumber: string, fullInfo: boolean = false): Promise<Offender> {
-    const query = { fullInfo: fullInfo.toString(), csraSummary: fullInfo.toString() }
-    return this.get<Offender>(
-      {
-        path: `/api/bookings/offenderNo/${encodeURIComponent(prisonerNumber)}`,
-        query,
       },
       asSystem(),
     )

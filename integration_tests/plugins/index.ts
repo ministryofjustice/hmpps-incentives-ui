@@ -41,9 +41,6 @@ export default (on: Cypress.PluginEvents) => {
 
     stubPrisonApiPing: prisonApi.stubPing,
     stubPrisonApiImages: prisonApi.stubGetImage,
-    stubGetPrisonerDetails: prisonApi.stubGetPrisonerDetails,
-    stubGetPrisonerFullDetailsTrue: prisonApi.stubGetPrisonerFullDetailsTrue,
-    stubGetPrisonerFullDetailsFalse: prisonApi.stubGetPrisonerFullDetailsFalse,
     stubGetAgency: prisonApi.stubGetAgency,
 
     stubGetPrisoner: offenderSearchApi.stubGetPrisoner,

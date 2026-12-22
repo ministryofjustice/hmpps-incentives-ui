@@ -1,6 +1,5 @@
 import { OffenderSearchResult } from '../data/offenderSearch'
 
-// eslint-disable-next-line import/prefer-default-export
 export const sampleOffenderDetails: OffenderSearchResult = {
   bookingId: 12345,
   prisonerNumber: 'A8083DY',
@@ -9,4 +8,14 @@ export const sampleOffenderDetails: OffenderSearchResult = {
   prisonId: 'MDI',
   prisonName: 'Moorland (HMP & YOI)',
   cellLocation: '1-2-003',
+}
+
+export const samplePrisonerInLeeds: OffenderSearchResult = {
+  bookingId: 12367,
+  prisonerNumber: 'A2409AE',
+  firstName: 'Fred',
+  lastName: 'Mills',
+  prisonId: 'LEI',
+  prisonName: 'Leeds (HMP)',
+  cellLocation: '4-2-013',
 }

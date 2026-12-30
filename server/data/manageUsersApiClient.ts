@@ -50,7 +50,8 @@ export default class ManageUsersApiClient extends RestClient {
    */
   getPrisonUsersByUsernames(systemToken: string, usernames: string[]): Promise<Record<string, PrisonUser>> {
     return this.post<Record<string, PrisonUser>>(
-      { path: '/prisonusers/find-by-usernames', data: usernames },
+      // this only reads, so it is safe to try again after a brief fault; POST requests are not retried by default
+      { path: '/prisonusers/find-by-usernames', data: usernames, retry: true },
       asUser(systemToken),
     )
   }

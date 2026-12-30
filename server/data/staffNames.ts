@@ -1,6 +1,7 @@
 import { convertToTitleCase } from '../utils/utils'
 import { SYSTEM_USERS } from './constants'
 import type ManageUsersApiClient from './manageUsersApiClient'
+import type { PrisonUser } from './manageUsersApiClient'
 
 /** Display name for internal system usernames, which are not real users */
 const systemUserName = 'System'
@@ -55,23 +56,25 @@ export async function getStaffNames(
   })
 
   if (usernamesToLookUp.length) {
+    let prisonUsers: Record<string, PrisonUser>
     try {
-      const prisonUsers = await manageUsersApiClient.getPrisonUsersByUsernames(
+      prisonUsers = await manageUsersApiClient.getPrisonUsersByUsernames(
         systemToken,
         usernamesToLookUp.map(username => username.toUpperCase()),
       )
-      usernamesToLookUp.forEach(username => {
-        const user = prisonUsers[username.toUpperCase()] // NOMIS usernames are always in capitals
-        const name = user ? convertToTitleCase(`${user.firstName} ${user.lastName}`) : null
-        rememberStaffName(username, name)
-        if (name) {
-          staffNames.set(username, name)
-        }
-      })
     } catch {
       // The page is still useful without staff names, and the API client has already logged the error.
       // Nothing is remembered, so the next page view tries again.
+      return staffNames
     }
+    usernamesToLookUp.forEach(username => {
+      const user = prisonUsers[username.toUpperCase()] // NOMIS usernames are always in capitals
+      const name = user ? convertToTitleCase(`${user.firstName} ${user.lastName}`) : null
+      rememberStaffName(username, name)
+      if (name) {
+        staffNames.set(username, name)
+      }
+    })
   }
 
   return staffNames

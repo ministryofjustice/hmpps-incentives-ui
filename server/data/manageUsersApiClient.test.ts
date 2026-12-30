@@ -49,8 +49,18 @@ describe('manageUsersApiClient', () => {
       ).resolves.toEqual(response)
     })
 
+    it('tries again after a brief fault', async () => {
+      const response = { MARY_GEN: { username: 'MARY_GEN', firstName: 'Mary', lastName: 'Smith' } }
+      fakeManageUsersApiClient.post('/prisonusers/find-by-usernames').reply(503)
+      fakeManageUsersApiClient.post('/prisonusers/find-by-usernames').reply(200, response)
+
+      await expect(manageUsersApiClient.getPrisonUsersByUsernames(token.access_token, ['MARY_GEN'])).resolves.toEqual(
+        response,
+      )
+    })
+
     it.each([403, 404, 500])('should throw when the API responds with %s', async status => {
-      fakeManageUsersApiClient.post('/prisonusers/find-by-usernames').reply(status)
+      fakeManageUsersApiClient.post('/prisonusers/find-by-usernames').times(3).reply(status)
 
       await expect(manageUsersApiClient.getPrisonUsersByUsernames(token.access_token, ['MARY_GEN'])).rejects.toThrow()
     })

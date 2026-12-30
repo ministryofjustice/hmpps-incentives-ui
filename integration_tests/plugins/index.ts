@@ -34,6 +34,7 @@ export default (on: Cypress.PluginEvents) => {
     stubPatchPrisonIncentiveLevel: incentivesApi.stubPatchPrisonIncentiveLevel,
 
     stubManageUser: manageUsersApi.stubManageUser,
+    stubManageUsersGetPrisonUsersByUsernames: manageUsersApi.stubManageUsersGetPrisonUsersByUsernames,
     stubManageUsersGetCaseloads: manageUsersApi.stubManageUsersGetCaseloads,
     stubManageUsersPing: manageUsersApi.stubManageUsersPing,
     stubManageUsersUserCaseloads: manageUsersApi.stubManageUsersGetCaseloads,
@@ -43,7 +44,6 @@ export default (on: Cypress.PluginEvents) => {
     stubGetPrisonerDetails: prisonApi.stubGetPrisonerDetails,
     stubGetPrisonerFullDetailsTrue: prisonApi.stubGetPrisonerFullDetailsTrue,
     stubGetPrisonerFullDetailsFalse: prisonApi.stubGetPrisonerFullDetailsFalse,
-    stubGetStaffDetails: prisonApi.stubGetStaffDetails,
     stubGetAgency: prisonApi.stubGetAgency,
 
     stubGetPrisoner: offenderSearchApi.stubGetPrisoner,

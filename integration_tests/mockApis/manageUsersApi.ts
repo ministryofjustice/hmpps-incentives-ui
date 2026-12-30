@@ -1,3 +1,4 @@
+import type { PrisonUser } from '../../server/data/manageUsersApiClient'
 import { stubFor } from './wiremock'
 
 const stubUser = (name: string = 'john smith') =>
@@ -17,6 +18,21 @@ const stubUser = (name: string = 'john smith') =>
         active: true,
         name,
       },
+    },
+  })
+
+const stubGetPrisonUsersByUsernames = (users: PrisonUser[]) =>
+  stubFor({
+    request: {
+      method: 'POST',
+      urlPath: '/manage-users-api/prisonusers/find-by-usernames',
+    },
+    response: {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/json;charset=UTF-8',
+      },
+      jsonBody: Object.fromEntries(users.map(user => [user.username, user])),
     },
   })
 
@@ -59,6 +75,7 @@ const ping = () =>
 
 export default {
   stubManageUser: stubUser,
+  stubManageUsersGetPrisonUsersByUsernames: stubGetPrisonUsersByUsernames,
   stubManageUsersGetCaseloads: stubGetUserCaseloads,
   stubManageUsersPing: ping,
 }

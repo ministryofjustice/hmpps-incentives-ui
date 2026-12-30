@@ -1,5 +1,5 @@
 import type { Agency } from '../data/prisonApi'
-import { Offender, Staff } from '../data/prisonApi'
+import { Offender } from '../data/prisonApi'
 
 export const sampleAgencies: Record<string, Agency> = {
   LEI: {
@@ -47,15 +47,6 @@ export const prisonerInLeedsDetails: Offender = {
     description: '4-2-013',
     agencyName: 'Leeds (HMP)',
   },
-}
-
-export const staffDetails: Staff = {
-  firstName: 'Mary',
-  lastName: 'Scott',
-  staffId: 4826,
-  username: 'NOMIS_USER',
-  activeCaseLoadId: 'MDI',
-  active: true,
 }
 
 export const agencyDetails: Agency = {

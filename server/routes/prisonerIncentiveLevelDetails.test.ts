@@ -33,9 +33,9 @@ const incentivesApi = IncentivesApi.prototype as jest.Mocked<IncentivesApi>
 beforeEach(() => {
   offenderSearch.getPrisoner.mockResolvedValue(sampleOffenderDetails)
   clearStaffNameCache()
-  manageUsersApiClient.getUserByUsername.mockImplementation(async (_token, username) =>
-    username === 'NOMIS_USER' ? { username, name: 'MARY SCOTT' } : null,
-  )
+  manageUsersApiClient.getPrisonUsersByUsernames.mockResolvedValue({
+    NOMIS_USER: { username: 'NOMIS_USER', firstName: 'MARY', lastName: 'SCOTT' },
+  })
   prisonApi.getAgency.mockImplementation(getAgencyMockImplementation)
   incentivesApi.getIncentiveSummaryForPrisoner.mockResolvedValue(sampleReviewHistory)
 
@@ -59,7 +59,10 @@ describe('GET /incentive-reviews/prisoner/', () => {
       .expect(() => {
         expect(offenderSearch.getPrisoner).toHaveBeenCalledWith(prisonerNumber)
         expect(prisonApi.getAgency).toHaveBeenCalledWith(agencyDetails.agencyId, false)
-        expect(manageUsersApiClient.getUserByUsername).toHaveBeenCalledWith(undefined, 'SYSTEM_USER')
+        expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledWith(
+          undefined,
+          expect.arrayContaining(['SYSTEM_USER']),
+        )
         expect(incentivesApi.getIncentiveSummaryForPrisoner).toHaveBeenCalledWith(prisonerNumber)
       })
   })
@@ -297,7 +300,7 @@ describe('GET /incentive-reviews/prisoner/', () => {
   })
 
   it('should still show the history if staff names cannot be looked up', () => {
-    manageUsersApiClient.getUserByUsername.mockRejectedValue(mockRestClientError(500))
+    manageUsersApiClient.getPrisonUsersByUsernames.mockRejectedValue(mockRestClientError(500))
     return request(app)
       .get(`/incentive-reviews/prisoner/${prisonerNumber}`)
       .expect(200)

@@ -1,6 +1,7 @@
 import { convertToTitleCase } from '../utils/utils'
 import { SYSTEM_USERS } from './constants'
 import type ManageUsersApiClient from './manageUsersApiClient'
+import type { PrisonUser } from './manageUsersApiClient'
 
 /** Display name for internal system usernames, which are not real users */
 const systemUserName = 'System'
@@ -12,7 +13,7 @@ const cacheMaxSize = 10_000
 
 /**
  * Staff display names by username, shared across requests to avoid looking up the same people on every page.
- * Users that are not found are remembered as null.
+ * Usernames that do not belong to prison staff are remembered as null.
  */
 const cache = new Map<string, { name: string | null; expires: number }>()
 
@@ -21,32 +22,18 @@ export function clearStaffNameCache(): void {
   cache.clear()
 }
 
-async function lookupStaffName(
-  manageUsersApiClient: ManageUsersApiClient,
-  systemToken: string,
-  username: string,
-): Promise<string | null> {
-  const now = Date.now()
-  const cached = cache.get(username)
-  if (cached && cached.expires > now) {
-    return cached.name
-  }
-
-  const user = await manageUsersApiClient.getUserByUsername(systemToken, username)
-  const name = convertToTitleCase(user?.name) || null
-
+function rememberStaffName(username: string, name: string | null): void {
   // Map keeps insertion order, so remove any expired entry for this user first to move it to the end (newest);
   // then if full, make room by forgetting the first (oldest) entry
   cache.delete(username)
   if (cache.size >= cacheMaxSize) {
     cache.delete(cache.keys().next().value)
   }
-  cache.set(username, { name, expires: now + cacheMilliseconds })
-  return name
+  cache.set(username, { name, expires: Date.now() + cacheMilliseconds })
 }
 
 /**
- * Looks up staff display names from Manage Users
+ * Looks up prison staff display names from Manage Users
  * @returns map of username to display name; usernames that could not be found or looked up are missing
  */
 export async function getStaffNames(
@@ -55,16 +42,40 @@ export async function getStaffNames(
   usernames: string[],
 ): Promise<Map<string, string>> {
   const staffNames = new Map<string, string>()
-  const uniqueUsernames = Array.from(new Set(usernames.filter(Boolean)))
-  await Promise.allSettled(
-    uniqueUsernames.map(async username => {
-      const name = SYSTEM_USERS.includes(username)
-        ? systemUserName
-        : await lookupStaffName(manageUsersApiClient, systemToken, username)
+  const usernamesToLookUp: string[] = []
+
+  new Set(usernames.filter(Boolean)).forEach(username => {
+    const cached = cache.get(username)
+    if (SYSTEM_USERS.includes(username)) {
+      staffNames.set(username, systemUserName)
+    } else if (!cached || cached.expires <= Date.now()) {
+      usernamesToLookUp.push(username)
+    } else if (cached.name) {
+      staffNames.set(username, cached.name)
+    }
+  })
+
+  if (usernamesToLookUp.length) {
+    let prisonUsers: Record<string, PrisonUser>
+    try {
+      prisonUsers = await manageUsersApiClient.getPrisonUsersByUsernames(
+        systemToken,
+        usernamesToLookUp.map(username => username.toUpperCase()),
+      )
+    } catch {
+      // The page is still useful without staff names, and the API client has already logged the error.
+      // Nothing is remembered, so the next page view tries again.
+      return staffNames
+    }
+    usernamesToLookUp.forEach(username => {
+      const user = prisonUsers[username.toUpperCase()] // NOMIS usernames are always in capitals
+      const name = user ? convertToTitleCase(`${user.firstName} ${user.lastName}`) : null
+      rememberStaffName(username, name)
       if (name) {
         staffNames.set(username, name)
       }
-    }),
-  )
+    })
+  }
+
   return staffNames
 }

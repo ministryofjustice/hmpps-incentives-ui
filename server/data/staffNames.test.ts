@@ -1,12 +1,16 @@
 import { mockRestClientError } from '../testData/restClientError'
-import ManageUsersApiClient, { type User } from './manageUsersApiClient'
+import ManageUsersApiClient, { type PrisonUser } from './manageUsersApiClient'
 import { clearStaffNameCache, getStaffNames } from './staffNames'
 
 jest.mock('./manageUsersApiClient')
 
 const systemToken = 'system-token'
-const mary: User = { username: 'MARY_GEN', name: 'MARY ANN SMITH-JONES' }
-const barry: User = { username: 'BARRY_GEN', name: 'Barry Harrison' }
+const mary: PrisonUser = { username: 'MARY_GEN', firstName: 'MARY ANN', lastName: 'SMITH-JONES' }
+const barry: PrisonUser = { username: 'BARRY_GEN', firstName: 'Barry', lastName: 'Harrison' }
+
+/** Like the real API, leaves out usernames that do not belong to prison staff */
+const found = (users: PrisonUser[], usernames: string[]): Record<string, PrisonUser> =>
+  Object.fromEntries(users.filter(user => usernames.includes(user.username)).map(user => [user.username, user]))
 
 describe('getStaffNames', () => {
   let manageUsersApiClient: jest.Mocked<ManageUsersApiClient>
@@ -14,8 +18,8 @@ describe('getStaffNames', () => {
   beforeEach(() => {
     clearStaffNameCache()
     manageUsersApiClient = new ManageUsersApiClient() as jest.Mocked<ManageUsersApiClient>
-    manageUsersApiClient.getUserByUsername.mockImplementation(
-      async (_token, username) => [mary, barry].find(user => user.username === username) ?? null,
+    manageUsersApiClient.getPrisonUsersByUsernames.mockImplementation(async (_token, usernames) =>
+      found([mary, barry], usernames),
     )
   })
 
@@ -24,7 +28,7 @@ describe('getStaffNames', () => {
     jest.resetAllMocks()
   })
 
-  it('returns names in title case', async () => {
+  it('returns names in title case, using one lookup for all of them', async () => {
     const names = await getStaffNames(manageUsersApiClient, systemToken, ['MARY_GEN', 'BARRY_GEN'])
 
     expect(names).toEqual(
@@ -33,20 +37,39 @@ describe('getStaffNames', () => {
         ['BARRY_GEN', 'Barry Harrison'],
       ]),
     )
-    expect(manageUsersApiClient.getUserByUsername).toHaveBeenCalledWith(systemToken, 'MARY_GEN')
+    expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
+    expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledWith(systemToken, ['MARY_GEN', 'BARRY_GEN'])
   })
 
   it('looks up each username once and ignores blank usernames', async () => {
     await getStaffNames(manageUsersApiClient, systemToken, ['MARY_GEN', 'MARY_GEN', '', undefined, null])
 
-    expect(manageUsersApiClient.getUserByUsername).toHaveBeenCalledTimes(1)
+    expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
+    expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledWith(systemToken, ['MARY_GEN'])
+  })
+
+  it('looks up usernames in capitals, as NOMIS holds them', async () => {
+    const names = await getStaffNames(manageUsersApiClient, systemToken, ['mary_gen'])
+
+    expect(names.get('mary_gen')).toEqual('Mary Ann Smith-Jones')
+    expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledWith(systemToken, ['MARY_GEN'])
+  })
+
+  it('only looks up the names that are not already remembered', async () => {
+    await getStaffNames(manageUsersApiClient, systemToken, ['MARY_GEN'])
+    manageUsersApiClient.getPrisonUsersByUsernames.mockClear()
+
+    const names = await getStaffNames(manageUsersApiClient, systemToken, ['MARY_GEN', 'BARRY_GEN'])
+    expect(names.size).toEqual(2)
+    expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
+    expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledWith(systemToken, ['BARRY_GEN'])
   })
 
   it('shows system users as System without a lookup', async () => {
     const names = await getStaffNames(manageUsersApiClient, systemToken, ['INCENTIVES_API'])
 
     expect(names.get('INCENTIVES_API')).toEqual('System')
-    expect(manageUsersApiClient.getUserByUsername).not.toHaveBeenCalled()
+    expect(manageUsersApiClient.getPrisonUsersByUsernames).not.toHaveBeenCalled()
   })
 
   it('remembers names for an hour', async () => {
@@ -56,11 +79,11 @@ describe('getStaffNames', () => {
     jest.setSystemTime(new Date('2026-12-21T12:59:59Z'))
     const names = await getStaffNames(manageUsersApiClient, systemToken, ['MARY_GEN'])
     expect(names.get('MARY_GEN')).toEqual('Mary Ann Smith-Jones')
-    expect(manageUsersApiClient.getUserByUsername).toHaveBeenCalledTimes(1)
+    expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
 
     jest.setSystemTime(new Date('2026-12-21T13:00:00Z'))
     await getStaffNames(manageUsersApiClient, systemToken, ['MARY_GEN'])
-    expect(manageUsersApiClient.getUserByUsername).toHaveBeenCalledTimes(2)
+    expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledTimes(2)
   })
 
   describe('when 10,000 names are already remembered', () => {
@@ -68,57 +91,57 @@ describe('getStaffNames', () => {
 
     beforeEach(async () => {
       jest.useFakeTimers({ now: new Date('2026-12-21T12:00:00Z') })
-      manageUsersApiClient.getUserByUsername.mockImplementation(async (_token, username) => ({
-        username,
-        name: username,
-      }))
+      manageUsersApiClient.getPrisonUsersByUsernames.mockImplementation(async (_token, names) =>
+        Object.fromEntries(names.map(username => [username, { username, firstName: 'Mary', lastName: username }])),
+      )
       // the oldest name expires half an hour before the others
       await getStaffNames(manageUsersApiClient, systemToken, usernames.slice(0, 1))
       jest.setSystemTime(new Date('2026-12-21T12:30:00Z'))
       await getStaffNames(manageUsersApiClient, systemToken, usernames.slice(1))
-      manageUsersApiClient.getUserByUsername.mockClear()
+      manageUsersApiClient.getPrisonUsersByUsernames.mockClear()
     })
 
     it('forgets only the oldest name to make room for a new one', async () => {
       await getStaffNames(manageUsersApiClient, systemToken, ['NEW_USER'])
-      manageUsersApiClient.getUserByUsername.mockClear()
+      manageUsersApiClient.getPrisonUsersByUsernames.mockClear()
 
       await getStaffNames(manageUsersApiClient, systemToken, ['USER_1', 'USER_9999', 'NEW_USER'])
-      expect(manageUsersApiClient.getUserByUsername).not.toHaveBeenCalled()
+      expect(manageUsersApiClient.getPrisonUsersByUsernames).not.toHaveBeenCalled()
 
       await getStaffNames(manageUsersApiClient, systemToken, ['USER_0'])
-      expect(manageUsersApiClient.getUserByUsername).toHaveBeenCalledTimes(1)
+      expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
     })
 
     it('refreshes an expired name without forgetting another, and treats it as the newest', async () => {
       jest.setSystemTime(new Date('2026-12-21T13:00:00Z'))
       await getStaffNames(manageUsersApiClient, systemToken, ['USER_0'])
-      expect(manageUsersApiClient.getUserByUsername).toHaveBeenCalledTimes(1)
-      manageUsersApiClient.getUserByUsername.mockClear()
+      expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
+      manageUsersApiClient.getPrisonUsersByUsernames.mockClear()
 
       await getStaffNames(manageUsersApiClient, systemToken, ['USER_1'])
-      expect(manageUsersApiClient.getUserByUsername).not.toHaveBeenCalled()
+      expect(manageUsersApiClient.getPrisonUsersByUsernames).not.toHaveBeenCalled()
 
       await getStaffNames(manageUsersApiClient, systemToken, ['NEW_USER'])
-      manageUsersApiClient.getUserByUsername.mockClear()
+      manageUsersApiClient.getPrisonUsersByUsernames.mockClear()
       await getStaffNames(manageUsersApiClient, systemToken, ['USER_0'])
-      expect(manageUsersApiClient.getUserByUsername).not.toHaveBeenCalled()
+      expect(manageUsersApiClient.getPrisonUsersByUsernames).not.toHaveBeenCalled()
       await getStaffNames(manageUsersApiClient, systemToken, ['USER_1'])
-      expect(manageUsersApiClient.getUserByUsername).toHaveBeenCalledTimes(1)
+      expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
     })
   })
 
-  it('leaves out users that are not found and remembers them', async () => {
-    const firstNames = await getStaffNames(manageUsersApiClient, systemToken, ['UNKNOWN'])
-    const secondNames = await getStaffNames(manageUsersApiClient, systemToken, ['UNKNOWN'])
+  it('leaves out users that are not prison staff and remembers that', async () => {
+    const firstNames = await getStaffNames(manageUsersApiClient, systemToken, ['MARY_GEN', 'UNKNOWN'])
+    const secondNames = await getStaffNames(manageUsersApiClient, systemToken, ['MARY_GEN', 'UNKNOWN'])
 
-    expect(firstNames.has('UNKNOWN')).toBe(false)
-    expect(secondNames.has('UNKNOWN')).toBe(false)
-    expect(manageUsersApiClient.getUserByUsername).toHaveBeenCalledTimes(1)
+    expect(firstNames).toEqual(new Map([['MARY_GEN', 'Mary Ann Smith-Jones']]))
+    expect(secondNames).toEqual(firstNames)
+    expect(manageUsersApiClient.getPrisonUsersByUsernames).toHaveBeenCalledTimes(1)
   })
 
-  it('leaves out users whose lookup failed, keeps the others and does not remember the failure', async () => {
-    manageUsersApiClient.getUserByUsername.mockRejectedValueOnce(mockRestClientError(500))
+  it.each([403, 404, 500, 503])('does not remember anyone as missing when the lookup fails with %s', async status => {
+    await getStaffNames(manageUsersApiClient, systemToken, ['BARRY_GEN'])
+    manageUsersApiClient.getPrisonUsersByUsernames.mockRejectedValueOnce(mockRestClientError(status))
 
     const firstNames = await getStaffNames(manageUsersApiClient, systemToken, ['MARY_GEN', 'BARRY_GEN'])
     expect(firstNames).toEqual(new Map([['BARRY_GEN', 'Barry Harrison']]))

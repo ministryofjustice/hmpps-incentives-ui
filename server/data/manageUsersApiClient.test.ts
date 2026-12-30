@@ -36,27 +36,23 @@ describe('manageUsersApiClient', () => {
     })
   })
 
-  describe('getUserByUsername', () => {
-    it('should return the user', async () => {
-      const response = { username: 'MARY_GEN', name: 'Mary Smith' }
+  describe('getPrisonUsersByUsernames', () => {
+    it('should return the prison users that were found', async () => {
+      const response = { MARY_GEN: { username: 'MARY_GEN', firstName: 'Mary', lastName: 'Smith' } }
       fakeManageUsersApiClient
-        .get('/users/MARY_GEN')
+        .post('/prisonusers/find-by-usernames', ['MARY_GEN', 'UNKNOWN'])
         .matchHeader('authorization', `Bearer ${token.access_token}`)
         .reply(200, response)
 
-      await expect(manageUsersApiClient.getUserByUsername(token.access_token, 'MARY_GEN')).resolves.toEqual(response)
+      await expect(
+        manageUsersApiClient.getPrisonUsersByUsernames(token.access_token, ['MARY_GEN', 'UNKNOWN']),
+      ).resolves.toEqual(response)
     })
 
-    it('should return null if the user is not found', async () => {
-      fakeManageUsersApiClient.get('/users/UNKNOWN').reply(404)
+    it.each([403, 404, 500])('should throw when the API responds with %s', async status => {
+      fakeManageUsersApiClient.post('/prisonusers/find-by-usernames').reply(status)
 
-      await expect(manageUsersApiClient.getUserByUsername(token.access_token, 'UNKNOWN')).resolves.toBeNull()
-    })
-
-    it('should throw other errors', async () => {
-      fakeManageUsersApiClient.get('/users/MARY_GEN').reply(403)
-
-      await expect(manageUsersApiClient.getUserByUsername(token.access_token, 'MARY_GEN')).rejects.toThrow()
+      await expect(manageUsersApiClient.getPrisonUsersByUsernames(token.access_token, ['MARY_GEN'])).rejects.toThrow()
     })
   })
 

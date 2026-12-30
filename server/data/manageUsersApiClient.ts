@@ -1,4 +1,4 @@
-import { RestClient, asUser, type SanitisedError } from '@ministryofjustice/hmpps-rest-client'
+import { RestClient, asUser } from '@ministryofjustice/hmpps-rest-client'
 
 import logger from '../../logger'
 import config from '../config'
@@ -12,6 +12,13 @@ export interface User {
   userId?: string
   staffId?: number // deprecated, use userId
   activeCaseLoadId?: string // deprecated, use user roles api
+}
+
+/** Prison staff account, held in NOMIS */
+export interface PrisonUser {
+  username: string
+  firstName: string
+  lastName: string
 }
 
 export interface Caseload {
@@ -34,17 +41,17 @@ export default class ManageUsersApiClient extends RestClient {
   }
 
   /**
-   * Look up any user by username, e.g. the member of staff who recorded an incentive level.
-   * Returns null if the user is not found.
+   * Look up prison staff by username, e.g. the members of staff who recorded incentive levels.
+   * Only prison accounts are searched, so a matching username in another directory is never returned.
+   * Usernames that do not exist are missing from the result; if the lookup itself fails, this throws.
+   *
+   * Requires role ROLE_STAFF_SEARCH
+   * @returns prison users by username
    */
-  getUserByUsername(systemToken: string, username: string): Promise<User | null> {
-    return this.get<User>({ path: `/users/${encodeURIComponent(username)}` }, asUser(systemToken)).catch(
-      (error: SanitisedError): null => {
-        if (error?.responseStatus === 404) {
-          return null
-        }
-        throw error
-      },
+  getPrisonUsersByUsernames(systemToken: string, usernames: string[]): Promise<Record<string, PrisonUser>> {
+    return this.post<Record<string, PrisonUser>>(
+      { path: '/prisonusers/find-by-usernames', data: usernames },
+      asUser(systemToken),
     )
   }
 

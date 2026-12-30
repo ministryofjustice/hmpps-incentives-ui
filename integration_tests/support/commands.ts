@@ -1,4 +1,4 @@
-import type { User } from '../../server/data/manageUsersApiClient'
+import type { PrisonUser } from '../../server/data/manageUsersApiClient'
 import GoogleAnalyticsTracker, { type GtagCall } from './googleAnalyticsTracker'
 
 Cypress.Commands.add('signIn', (options = { failOnStatusCode: true }) => {
@@ -10,8 +10,10 @@ Cypress.Commands.add('navigateToPrisonerIncentiveLevelDetails', () => {
   cy.signIn()
   cy.task('stubGetPrisoner')
 
-  cy.task('stubManageUsersGetUserByUsername', { username: 'STAFF_USER', name: 'Staff User' } satisfies User)
-  cy.task('stubManageUsersGetUserByUsername', { username: 'ANOTHER_USER', name: 'Another User' } satisfies User)
+  cy.task('stubManageUsersGetPrisonUsersByUsernames', [
+    { username: 'STAFF_USER', firstName: 'Staff', lastName: 'User' },
+    { username: 'ANOTHER_USER', firstName: 'Another', lastName: 'User' },
+  ] satisfies PrisonUser[])
 
   cy.task('stubPrisonNames')
 

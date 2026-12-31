@@ -12,7 +12,8 @@ import {
 } from '../data/constants'
 import { createRedisClient } from '../data/redisClient'
 import ManageUsersApiClient from '../data/manageUsersApiClient'
-import { PrisonApi } from '../data/prisonApi'
+import { getPrisonNames } from '../data/prisonNames'
+import { PrisonRegisterApi } from '../data/prisonRegisterApi'
 import { OffenderSearchClient } from '../data/offenderSearch'
 import { getStaffNames } from '../data/staffNames'
 import { IncentivesApi, type IncentiveReviewHistoryItem } from '../data/incentivesApi'
@@ -63,13 +64,8 @@ const filterData = (data: HistoryDetail[], fields: HistoryFilters): HistoryDetai
   return filteredResults
 }
 
-function resolvedToConcreteValue<T>(
-  promise: PromiseSettledResult<T | null | undefined>,
-): promise is PromiseFulfilledResult<T> {
-  return promise.status === 'fulfilled' && promise.value !== undefined && promise.value !== null
-}
-
 const manageUsersApiClient = new ManageUsersApiClient()
+const prisonRegisterApi = new PrisonRegisterApi()
 const hmppsAuthClient = new AuthenticationClient(
   config.apis.hmppsAuth,
   logger,
@@ -83,7 +79,6 @@ export default function routes(router: Router): Router {
     const profileUrl = `${res.app.locals.dpsUrl}/prisoner/${prisonerNumber}`
 
     const systemToken = await hmppsAuthClient.getToken(res.locals.user.username)
-    const prisonApi = new PrisonApi(systemToken)
     const offenderSearchClient = new OffenderSearchClient(systemToken)
     const incentivesApi = new IncentivesApi(systemToken)
 
@@ -112,49 +107,35 @@ export default function routes(router: Router): Router {
 
     const todayAsShortDate = format.formDate(new Date())
 
-    // Offenders are likely to have multiple IEPs at the same agency.
-    // By getting a unique list of agencies, we reduce the duplicate
-    // calls to the database.
-    const uniqueAgencyIds = Array.from(new Set(incentiveLevelDetails.iepDetails.map(details => details.agencyId)))
+    const [staffNames, prisonNames] = await Promise.all([
+      getStaffNames(
+        manageUsersApiClient,
+        systemToken,
+        incentiveLevelDetails.iepDetails.map(details => details.userId),
+      ),
+      getPrisonNames(prisonRegisterApi),
+    ])
 
-    const staffNames = await getStaffNames(
-      manageUsersApiClient,
-      systemToken,
-      incentiveLevelDetails.iepDetails.map(details => details.userId),
+    const establishments: GovukSelectItem[] = Array.from(
+      new Set(incentiveLevelDetails.iepDetails.map(details => details.agencyId)),
     )
-
-    const establishments = (
-      await Promise.allSettled(
-        uniqueAgencyIds
-          .filter(id => Boolean(id))
-          .map(id => {
-            return prisonApi.getAgency(id, false)
-          }),
-      )
-    )
-      .filter(resolvedToConcreteValue)
-      .map(promise => promise.value)
+      .filter(prisonId => prisonNames.has(prisonId))
+      .map(prisonId => ({ text: prisonNames.get(prisonId), value: prisonId }))
+      .sort((a, b) => a.text.localeCompare(b.text))
 
     const levels = Array.from(new Set(incentiveLevelDetails.iepDetails.map(details => details.iepLevel))).sort()
 
     const iepHistoryDetails: HistoryDetail[] = incentiveLevelDetails.iepDetails.map(details => {
-      const { description } = establishments.find(estb => estb.agencyId === details.agencyId) || {
-        agencyId: 'Unknown',
-        description: 'Unknown Establishment',
-        agencyType: 'INST',
-        active: false,
-      }
-
       return {
         ...details,
-        iepEstablishment: description,
+        iepEstablishment: prisonNames.get(details.agencyId) ?? 'Unknown Establishment',
         iepStaffMember: staffNames.get(details.userId),
       }
     })
 
     const errors: ErrorSummaryItem[] = []
 
-    if (agencyId && !establishments.some(agency => agency.agencyId === agencyId)) {
+    if (agencyId && !establishments.some(establishment => establishment.value === agencyId)) {
       errors.push({ href: '#agencyId', text: 'Choose an establishment' })
     }
 
@@ -217,15 +198,7 @@ export default function routes(router: Router): Router {
 
     res.render('pages/prisonerIncentiveLevelDetails.njk', {
       currentIncentiveLevel,
-      establishments: establishments
-        .sort((a, b) => a.description.localeCompare(b.description))
-        .map(
-          establishment =>
-            ({
-              text: establishment.description,
-              value: establishment.agencyId,
-            }) satisfies GovukSelectItem,
-        ),
+      establishments,
       errors,
       formValues,
       levels: levels.map(

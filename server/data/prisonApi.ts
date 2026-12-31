@@ -2,13 +2,7 @@ import { asSystem, RestClient, type SanitisedError } from '@ministryofjustice/hm
 import config from '../config'
 import logger from '../../logger'
 
-export interface Agency {
-  agencyId: string
-  description: string
-  agencyType: string
-  active: boolean
-}
-
+// eslint-disable-next-line import/prefer-default-export
 export class PrisonApi extends RestClient {
   constructor(token: string) {
     super('HMPPS Prison API', config.apis.hmppsPrisonApi, logger, {
@@ -31,15 +25,5 @@ export class PrisonApi extends RestClient {
       }
       throw error
     })
-  }
-
-  getAgency(agencyId: string, activeOnly = true): Promise<Agency> {
-    return this.get<Agency>(
-      {
-        path: `/api/agencies/${encodeURIComponent(agencyId)}`,
-        query: { activeOnly: activeOnly.toString() },
-      },
-      asSystem(),
-    )
   }
 }

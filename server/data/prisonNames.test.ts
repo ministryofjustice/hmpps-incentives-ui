@@ -49,6 +49,7 @@ describe('getPrisonNames', () => {
     expect(failed.map(names => names.has('MDI'))).toEqual([false, false, false])
     expect(prisonRegisterApi.getPrisonNames).toHaveBeenCalledTimes(1)
 
+    jest.setSystemTime(new Date('2026-12-21T12:01:00Z'))
     const succeeded = await getTogether()
     expect(succeeded.map(names => names.has('MDI'))).toEqual([true, true, true])
     expect(prisonRegisterApi.getPrisonNames).toHaveBeenCalledTimes(2)
@@ -68,14 +69,22 @@ describe('getPrisonNames', () => {
     expect(prisonRegisterApi.getPrisonNames).toHaveBeenCalledTimes(3)
   })
 
-  it('does not fail or remember the failure if names have never been looked up', async () => {
+  it('does not fail if names have never been looked up, and tries again a minute later', async () => {
     prisonRegisterApi.getPrisonNames.mockRejectedValueOnce(mockRestClientError(500))
 
     const firstNames = await getPrisonNames(prisonRegisterApi)
     expect(firstNames.has('MDI')).toBe(false)
     expect(firstNames.get('TRN')).toEqual('Transfer')
 
-    const secondNames = await getPrisonNames(prisonRegisterApi)
-    expect(secondNames.get('MDI')).toEqual('Moorland (HMP & YOI)')
+    jest.setSystemTime(new Date('2026-12-21T12:00:59Z'))
+    const namesWithinTheMinute = await getPrisonNames(prisonRegisterApi)
+    expect(namesWithinTheMinute.has('MDI')).toBe(false)
+    expect(namesWithinTheMinute.get('TRN')).toEqual('Transfer')
+    expect(prisonRegisterApi.getPrisonNames).toHaveBeenCalledTimes(1)
+
+    jest.setSystemTime(new Date('2026-12-21T12:01:00Z'))
+    const namesAfterAMinute = await getPrisonNames(prisonRegisterApi)
+    expect(namesAfterAMinute.get('MDI')).toEqual('Moorland (HMP & YOI)')
+    expect(prisonRegisterApi.getPrisonNames).toHaveBeenCalledTimes(2)
   })
 })

@@ -10,7 +10,7 @@ const otherNames: ReadonlyArray<[string, string]> = [
 
 /** How long prison names are remembered for */
 const cacheMilliseconds = 60 * 60 * 1000
-/** How long to carry on with the names already held before trying again, if they could not be refreshed */
+/** How long to wait before trying again if names could not be looked up. Until then the names already held are used */
 const retryMilliseconds = 60 * 1000
 
 type PrisonNames = ReadonlyMap<string, string>
@@ -37,11 +37,10 @@ async function lookupPrisonNames(prisonRegisterApi: PrisonRegisterApi): Promise<
     return names
   } catch (error) {
     logger.error('Could not look up prison names in Prison Register', error)
-    if (cache) {
-      cache.expires = Date.now() + retryMilliseconds
-      return cache.names
-    }
-    return new Map(otherNames)
+    // Remembered even if there are no prison names yet, so that requests do not each wait for Prison Register to time out
+    const names = cache?.names ?? new Map(otherNames)
+    cache = { names, expires: Date.now() + retryMilliseconds }
+    return names
   }
 }
 

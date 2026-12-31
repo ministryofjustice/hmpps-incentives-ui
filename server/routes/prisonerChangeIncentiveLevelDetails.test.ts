@@ -4,18 +4,18 @@ import request from 'supertest'
 import { maintainPrisonerIncentiveLevelRole } from '../data/constants'
 import { appWithAllRoutes } from './testutils/appSetup'
 import createUserToken from './testutils/createUserToken'
-import { PrisonApi } from '../data/prisonApi'
 import { emptyIncentiveReviewHistory, IncentivesApi } from '../data/incentivesApi'
 import { convertIncentiveReviewHistoryDates, convertIncentiveReviewItemDates } from '../data/incentivesApiUtils'
 import ManageUsersApiClient from '../data/manageUsersApiClient'
+import { OffenderSearchClient, type OffenderSearchResult } from '../data/offenderSearch'
 import { samplePrisonIncentiveLevels, sampleReviewHistory } from '../testData/incentivesApi'
-import { prisonerDetails, prisonerInLeedsDetails } from '../testData/prisonApi'
 import { userCaseload } from '../testData/manageUsersApi'
+import { sampleOffenderDetails, samplePrisonerInLeeds } from '../testData/offenderSearch'
 import { mockRestClientError } from '../testData/restClientError'
 import type { FormData } from './prisonerChangeIncentiveLevelDetails'
 
 jest.mock('@ministryofjustice/hmpps-auth-clients')
-jest.mock('../data/prisonApi')
+jest.mock('../data/offenderSearch')
 jest.mock('../data/incentivesApi')
 jest.mock('../services/userService')
 jest.mock('../data/manageUsersApiClient')
@@ -27,12 +27,12 @@ const prisonerNumber = 'A8083DY'
 const tokenWithMissingRole = createUserToken([])
 const tokenWithNecessaryRole = createUserToken([maintainPrisonerIncentiveLevelRole])
 
-const prisonApi = PrisonApi.prototype as jest.Mocked<PrisonApi>
+const offenderSearch = OffenderSearchClient.prototype as jest.Mocked<OffenderSearchClient>
 const incentivesApi = IncentivesApi.prototype as jest.Mocked<IncentivesApi>
 const manageUsersApiClient = new ManageUsersApiClient() as jest.Mocked<ManageUsersApiClient>
 
 beforeEach(() => {
-  prisonApi.getPrisonerDetails.mockResolvedValue(prisonerDetails)
+  offenderSearch.getPrisoner.mockResolvedValue(sampleOffenderDetails)
   incentivesApi.getIncentiveSummaryForPrisoner.mockResolvedValue(sampleReviewHistory)
   incentivesApi.getPrisonIncentiveLevels.mockResolvedValue(samplePrisonIncentiveLevels)
   manageUsersApiClient.getUserCaseLoads.mockResolvedValue(userCaseload)
@@ -56,15 +56,32 @@ describe('GET /incentive-reviews/prisoner/change-incentive-level', () => {
   })
 
   it('should NOT allow user to update incentive level of prisoner not in caseloads', () => {
-    prisonApi.getPrisonerDetails.mockResolvedValue(prisonerInLeedsDetails)
+    offenderSearch.getPrisoner.mockResolvedValue(samplePrisonerInLeeds)
 
     return request(app)
-      .get(`/incentive-reviews/prisoner/${prisonerInLeedsDetails.offenderNo}/change-incentive-level`)
+      .get(`/incentive-reviews/prisoner/${samplePrisonerInLeeds.prisonerNumber}/change-incentive-level`)
       .set('authorization', `Bearer ${tokenWithNecessaryRole}`)
       .expect(res => {
         expect(res.redirect).toBeTruthy()
         expect(res.headers.location).toBe('/')
       })
+  })
+
+  it.each([
+    ['in transfer', 'TRN', 'ROLE_GLOBAL_SEARCH'],
+    ['outside prison', 'OUT', 'ROLE_INACTIVE_BOOKINGS'],
+  ])('should only allow access to a prisoner %s with the role for it', async (_, prisonId, role) => {
+    offenderSearch.getPrisoner.mockResolvedValue({ ...sampleOffenderDetails, prisonId } as OffenderSearchResult)
+    const url = `/incentive-reviews/prisoner/${prisonerNumber}/change-incentive-level`
+
+    await request(app)
+      .get(url)
+      .set('authorization', `Bearer ${tokenWithNecessaryRole}`)
+      .expect(302)
+      .expect('location', '/')
+
+    const tokenWithBothRoles = createUserToken([maintainPrisonerIncentiveLevelRole, role])
+    await request(app).get(url).set('authorization', `Bearer ${tokenWithBothRoles}`).expect(200)
   })
 
   it('should render the correct template with the correct data', () => {
@@ -104,7 +121,7 @@ describe('GET /incentive-reviews/prisoner/change-incentive-level', () => {
   })
 
   it('should return 404 if prisoner is not found', () => {
-    prisonApi.getPrisonerDetails.mockRejectedValue(mockRestClientError(404))
+    offenderSearch.getPrisoner.mockRejectedValue(mockRestClientError(404))
     return request(app)
       .get(`/incentive-reviews/prisoner/${prisonerNumber}/change-incentive-level`)
       .set('authorization', `Bearer ${tokenWithNecessaryRole}`)
@@ -133,10 +150,10 @@ describe('POST /incentive-reviews/prisoner/change-incentive-level', () => {
   })
 
   it('should NOT allow user to update incentive level of prisoner not in caseloads', () => {
-    prisonApi.getPrisonerDetails.mockResolvedValue(prisonerInLeedsDetails)
+    offenderSearch.getPrisoner.mockResolvedValue(samplePrisonerInLeeds)
 
     return request(app)
-      .post(`/incentive-reviews/prisoner/${prisonerInLeedsDetails.offenderNo}/change-incentive-level`)
+      .post(`/incentive-reviews/prisoner/${samplePrisonerInLeeds.prisonerNumber}/change-incentive-level`)
       .set('authorization', `Bearer ${tokenWithNecessaryRole}`)
       .send(validFormData)
       .expect(res => {
@@ -267,6 +284,22 @@ describe('POST /incentive-reviews/prisoner/change-incentive-level', () => {
           expect(res.text).not.toContain('Enter a reason for recording')
           expect(res.text).toContain('Enhanced')
           expect(res.text).toContain('15 August 2020')
+        })
+    })
+
+    it.each([
+      ['their wing when they have a cell', '1-2-003', '/incentive-summary/MDI-1'],
+      ['location selection when they are not in a cell', 'RECP', '/select-location'],
+      ['location selection when their cell is not known', undefined, '/select-location'],
+    ])('should link from the confirmation page to %s', (_, cellLocation, expectedUrl) => {
+      offenderSearch.getPrisoner.mockResolvedValue({ ...sampleOffenderDetails, cellLocation } as OffenderSearchResult)
+      return request(app)
+        .post(`/incentive-reviews/prisoner/${prisonerNumber}/change-incentive-level`)
+        .set('authorization', `Bearer ${tokenWithNecessaryRole}`)
+        .send(validFormData)
+        .expect(200)
+        .expect(res => {
+          expect(res.text).toContain(`href="${expectedUrl}"`)
         })
     })
 

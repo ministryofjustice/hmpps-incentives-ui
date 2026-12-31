@@ -1,5 +1,9 @@
-import type { Agency } from '../data/prisonApi'
-import { Offender } from '../data/prisonApi'
+interface Agency {
+  agencyId: string
+  description: string
+  agencyType: string
+  active: boolean
+}
 
 export const sampleAgencies: Record<string, Agency> = {
   LEI: {
@@ -22,47 +26,9 @@ export const sampleAgencies: Record<string, Agency> = {
   },
 }
 
-export const prisonerDetails: Offender = {
-  offenderNo: 'A8083DY',
-  agencyId: 'MDI',
-  bookingId: 12345,
-  firstName: 'John',
-  lastName: 'Smith',
-  assignedLivingUnit: {
-    agencyId: 'MDI',
-    locationId: 161863,
-    description: '1-2-003',
-    agencyName: 'Moorland (HMP & YOI)',
-  },
-}
-export const prisonerInLeedsDetails: Offender = {
-  offenderNo: 'A2409AE',
-  agencyId: 'LEI',
-  bookingId: 12367,
-  firstName: 'Fred',
-  lastName: 'Mills',
-  assignedLivingUnit: {
-    agencyId: 'LEI',
-    locationId: 75192,
-    description: '4-2-013',
-    agencyName: 'Leeds (HMP)',
-  },
-}
-
 export const agencyDetails: Agency = {
   agencyId: 'MDI',
   description: 'Moorland (HMP & YOI)',
   agencyType: 'INST',
   active: true,
-}
-
-export function getAgencyMockImplementation(agencyId: string): Promise<Agency> {
-  return new Promise((resolve, reject) => {
-    if (agencyId in sampleAgencies) {
-      resolve(sampleAgencies[agencyId])
-    } else {
-      // eslint-disable-next-line prefer-promise-reject-errors
-      reject({ status: 404, message: 'Not Found' })
-    }
-  })
 }

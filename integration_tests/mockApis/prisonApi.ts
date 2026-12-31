@@ -4,7 +4,6 @@ import * as path from 'node:path'
 import { SuperAgentRequest } from 'superagent'
 
 import { stubFor } from './wiremock'
-import { Agency } from '../../server/data/prisonApi'
 
 export default {
   stubPing: (): SuperAgentRequest => {
@@ -36,106 +35,6 @@ export default {
           'Content-Type': 'image/jpeg',
         },
         base64Body: imageContents,
-      },
-    })
-  },
-
-  stubGetPrisonerDetails: (): SuperAgentRequest => {
-    return stubFor({
-      request: {
-        method: 'GET',
-        urlPattern: '/prisonApi/api/bookings/offenderNo/([A-Z0-9]+)',
-      },
-      response: {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json;charset=UTF-8',
-        },
-        jsonBody: {
-          offenderNo: 'A8083DY',
-          agencyId: 'MDI',
-          bookingId: 12345,
-          firstName: 'John',
-          lastName: 'Smith',
-          assignedLivingUnit: {
-            agencyId: 'MDI',
-            locationId: 1,
-            description: '123',
-            agencyName: '123',
-          },
-        },
-      },
-    })
-  },
-
-  stubGetPrisonerFullDetailsFalse: (): SuperAgentRequest => {
-    return stubFor({
-      request: {
-        method: 'GET',
-        urlPattern: '/prisonApi/api/bookings/offenderNo/([A-Z0-9]+)\\?fullInfo=false&csraSummary=false',
-      },
-      response: {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json;charset=UTF-8',
-        },
-        jsonBody: {
-          offenderNo: 'A8083DY',
-          agencyId: 'MDI',
-          bookingId: 12345,
-          firstName: 'John',
-          lastName: 'Smith',
-          assignedLivingUnit: {
-            agencyId: 'MDI',
-            locationId: 1,
-            description: '123',
-            agencyName: '123',
-          },
-        },
-      },
-    })
-  },
-
-  stubGetPrisonerFullDetailsTrue: (): SuperAgentRequest => {
-    return stubFor({
-      request: {
-        method: 'GET',
-        urlPattern: '/prisonApi/api/bookings/offenderNo/([A-Z0-9]+)\\?fullInfo=true&csraSummary=true',
-      },
-      response: {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json;charset=UTF-8',
-        },
-        jsonBody: {
-          offenderNo: 'A8083DY',
-          agencyId: 'MDI',
-          bookingId: 12345,
-          firstName: 'John',
-          lastName: 'Smith',
-          assignedLivingUnit: {
-            agencyId: 'MDI',
-            locationId: 1,
-            description: '123',
-            agencyName: '123',
-          },
-        },
-      },
-    })
-  },
-
-  stubGetAgency: (agency: Agency): SuperAgentRequest => {
-    return stubFor({
-      request: {
-        method: 'GET',
-        urlPath: `/prisonApi/api/agencies/${agency.agencyId}`,
-      },
-      response: {
-        status: 200,
-        headers: {
-          'Content-Type': 'application/json;charset=UTF-8',
-        },
-        jsonBody: agency,
       },
     })
   },

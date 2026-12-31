@@ -5,8 +5,8 @@ import logger from '../../logger'
 import { formatName, putLastNameFirst } from '../utils/utils'
 import { globalSearchRole, inactiveBookingsRole, outsidePrisonId, transferPrisonId } from '../data/constants'
 import { createRedisClient } from '../data/redisClient'
-import { PrisonApi } from '../data/prisonApi'
 import { IncentivesApi } from '../data/incentivesApi'
+import { OffenderSearchClient } from '../data/offenderSearch'
 import type { ErrorSummaryItem } from './forms/forms'
 import config from '../config'
 
@@ -30,15 +30,14 @@ async function renderForm(
   const { prisonerNumber } = req.params
 
   const systemToken = await hmppsAuthClient.getToken(res.locals.user.username)
-  const prisonApi = new PrisonApi(systemToken)
+  const offenderSearchClient = new OffenderSearchClient(systemToken)
   const incentivesApi = new IncentivesApi(systemToken)
 
   try {
-    const prisonerDetails = await prisonApi.getPrisonerDetails(prisonerNumber)
-    const { agencyId, firstName, lastName } = prisonerDetails
+    const { prisonId, firstName, lastName } = await offenderSearchClient.getPrisoner(prisonerNumber)
     const incentiveLevelDetails = await incentivesApi.getIncentiveSummaryForPrisoner(prisonerNumber)
     const { iepLevel: currentIncentiveLevel } = incentiveLevelDetails
-    const prisonIncentiveLevels = await incentivesApi.getPrisonIncentiveLevels(agencyId)
+    const prisonIncentiveLevels = await incentivesApi.getPrisonIncentiveLevels(prisonId)
     const selectableLevels = prisonIncentiveLevels.map(level => ({
       text: currentIncentiveLevel === level.levelName ? `${level.levelName} (current level)` : level.levelName,
       value: level.levelCode,
@@ -65,21 +64,22 @@ async function renderConfirmation(req: Request, res: Response): Promise<void> {
   const profileUrl = `${res.app.locals.dpsUrl}/prisoner/${prisonerNumber}`
 
   const systemToken = await hmppsAuthClient.getToken(res.locals.user.username)
-  const prisonApi = new PrisonApi(systemToken)
+  const offenderSearchClient = new OffenderSearchClient(systemToken)
   const incentivesApi = new IncentivesApi(systemToken)
 
   try {
-    const prisonerDetails = await prisonApi.getPrisonerDetails(prisonerNumber, true)
-    const { agencyId, firstName, lastName, assignedLivingUnit } = prisonerDetails
-    const locationId: string | undefined = assignedLivingUnit?.description
+    const prisoner = await offenderSearchClient.getPrisoner(prisonerNumber)
+    const { prisonId, firstName, lastName } = prisoner
+    // only people currently in a prison have a cell location
+    const cellLocation = 'cellLocation' in prisoner ? prisoner.cellLocation : undefined
     const incentiveLevelDetails = await incentivesApi.getIncentiveSummaryForPrisoner(prisonerNumber)
     const { iepLevel: currentIncentiveLevel, nextReviewDate } = incentiveLevelDetails
 
     res.render('pages/prisonerChangeIncentiveLevelConfirmation.njk', {
       currentIncentiveLevel,
       manageIncentivesUrl:
-        agencyId && locationId && locationId.includes('-')
-          ? `/incentive-summary/${agencyId}-${locationId.split('-')[0]}`
+        prisonId && cellLocation?.includes('-')
+          ? `/incentive-summary/${prisonId}-${cellLocation.split('-')[0]}`
           : '/select-location',
       nextReviewDate,
       prisonerNumber,
@@ -99,20 +99,20 @@ export default function routes(router: Router): Router {
     const incentiveHistoryUrl = `/incentive-reviews/prisoner/${prisonerNumber}`
 
     const systemToken = await hmppsAuthClient.getToken(res.locals.user.username)
-    const prisonApi = new PrisonApi(systemToken)
+    const offenderSearchClient = new OffenderSearchClient(systemToken)
 
     // load prisoner info; propagates 404 if not found
-    const prisoner = await prisonApi.getPrisonerDetails(prisonerNumber)
+    const prisoner = await offenderSearchClient.getPrisoner(prisonerNumber)
     const { firstName, lastName } = prisoner
 
     // require prisoner to be in user’s caseloads or have global search (for those in transfer) or inactive booking (for those who’ve been released)
     let prisonerWithinCaseloads: boolean
-    if (prisoner.agencyId === transferPrisonId) {
+    if (prisoner.prisonId === transferPrisonId) {
       prisonerWithinCaseloads = res.locals.user.roles.some(role => role === globalSearchRole)
-    } else if (prisoner.agencyId === outsidePrisonId) {
+    } else if (prisoner.prisonId === outsidePrisonId) {
       prisonerWithinCaseloads = res.locals.user.roles.some(role => role === inactiveBookingsRole)
     } else {
-      prisonerWithinCaseloads = res.locals.user.caseloads.some(caseload => caseload.id === prisoner.agencyId)
+      prisonerWithinCaseloads = res.locals.user.caseloads.some(caseload => caseload.id === prisoner.prisonId)
     }
     if (!prisonerWithinCaseloads) {
       res.redirect('/')

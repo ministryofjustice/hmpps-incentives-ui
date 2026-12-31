@@ -4,12 +4,15 @@ import { type SanitisedError } from '@ministryofjustice/hmpps-rest-client'
 
 import logger from '../../logger'
 import { IncentivesApi, ErrorCode, ErrorResponse } from '../data/incentivesApi'
-import { PrisonApi, type Agency } from '../data/prisonApi'
+import { getPrisonNames } from '../data/prisonNames'
+import { PrisonRegisterApi } from '../data/prisonRegisterApi'
 import { requireGetOrPost } from './forms/forms'
 import IncentiveLevelCreateForm from './forms/incentiveLevelCreateForm'
 import IncentiveLevelEditForm from './forms/incentiveLevelEditForm'
 import IncentiveLevelReorderForm from './forms/incentiveLevelReorderForm'
 import IncentiveLevelStatusForm from './forms/incentiveLevelStatusForm'
+
+const prisonRegisterApi = new PrisonRegisterApi()
 
 export default function routes(router: Router): Router {
   router.use((_req, res, next) => {
@@ -89,9 +92,8 @@ export default function routes(router: Router): Router {
         let message = 'Incentive level status was not saved!'
         const errorResponse = (error as SanitisedError<ErrorResponse>).data
         if (ErrorResponse.isErrorResponse(errorResponse)) {
-          const prisonApi = new PrisonApi(res.locals.user.token)
           if (errorResponse.errorCode === ErrorCode.IncentiveLevelActiveIfActiveInPrison) {
-            message = await errorMessageWhenCannotDeactivate(prisonApi, errorResponse)
+            message = await errorMessageWhenCannotDeactivate(errorResponse)
           } else {
             const userMessage = errorResponse.userMessage?.trim() || ''
             if (userMessage.length > 0) {
@@ -187,9 +189,8 @@ export default function routes(router: Router): Router {
         let message = 'Incentive level details were not saved!'
         const errorResponse = (error as SanitisedError<ErrorResponse>).data
         if (ErrorResponse.isErrorResponse(errorResponse)) {
-          const prisonApi = new PrisonApi(res.locals.user.token)
           if (errorResponse.errorCode === ErrorCode.IncentiveLevelActiveIfActiveInPrison) {
-            message = await errorMessageWhenCannotDeactivate(prisonApi, errorResponse)
+            message = await errorMessageWhenCannotDeactivate(errorResponse)
           } else {
             const userMessage = errorResponse.userMessage?.trim() || ''
             if (userMessage.length > 0) {
@@ -380,22 +381,13 @@ export default function routes(router: Router): Router {
   return router
 }
 
-async function errorMessageWhenCannotDeactivate(prisonApi: PrisonApi, errorResponse: ErrorResponse): Promise<string> {
+async function errorMessageWhenCannotDeactivate(errorResponse: ErrorResponse): Promise<string> {
   let message = 'This level cannot be made inactive because some establishments are using it.'
 
-  const prisonPromises = (errorResponse?.moreInfo ?? '')
+  const allPrisonNames = await getPrisonNames(prisonRegisterApi)
+  const prisonNames = (errorResponse?.moreInfo ?? '')
     .split(',')
-    .map(prisonId => prisonId.trim())
-    .filter(prisonName => prisonName)
-    .map(prisonId =>
-      prisonApi.getAgency(prisonId, false).catch(error => {
-        logger.error(`Could not look up agency \`${prisonId}\` in prison-api`, error)
-      }),
-    )
-  const prisonResults = await Promise.allSettled(prisonPromises)
-  const prisonNames = prisonResults
-    .filter((result: PromiseSettledResult<Agency>) => result.status === 'fulfilled')
-    .map((result: PromiseFulfilledResult<Agency>) => result?.value?.description)
+    .map(prisonId => allPrisonNames.get(prisonId.trim()))
     .filter(prisonName => prisonName)
 
   if (prisonNames.length > 0) {

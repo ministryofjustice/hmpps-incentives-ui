@@ -1,3 +1,5 @@
+import { readFile } from 'node:fs/promises'
+
 import type { Express } from 'express'
 import request from 'supertest'
 
@@ -40,6 +42,17 @@ describe('GET /prisoner-images/:prisonerNumber.jpeg', () => {
         expect(res.headers['cache-control']).toEqual(`private, max-age=${oneDay}`)
         expect(res.body).toEqual(imageData)
       })
+  })
+
+  it('responds with the stand-in image if the prisoner has no photo', async () => {
+    prisonApi.getImageByPrisonerNumber.mockResolvedValue(null)
+    const standInImage = await readFile('assets/images/prisoner.jpeg')
+
+    const res = await request(app).get('/prisoner-images/A1234AB.jpeg')
+
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['content-type']).toMatch(/image\/jpeg/)
+    expect(res.body).toEqual(standInImage)
   })
 
   it('does not trigger getUser()', () => {

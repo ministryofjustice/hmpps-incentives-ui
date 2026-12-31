@@ -14,7 +14,7 @@ export default function routes(router: Router): Router {
     res.setHeader('Cache-Control', `private, max-age=${oneDay}`)
 
     if (imageData == null) {
-      res.sendFile('prisoner.jpeg', { root: `${__dirname}/../../../assets/images` })
+      res.sendFile('prisoner.jpeg', { root: `${__dirname}/../../assets/images` })
     } else {
       res.send(imageData)
     }
